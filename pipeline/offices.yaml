@@ -1,0 +1,67 @@
+# Office codes in display order. A pattern must match the whole label (case-insensitive,
+# after "Unexpired Term" is removed). Capture groups: "district" or "seat".
+- code: president
+  name: President
+  group: President
+  index: true
+  patterns: ['President(/Vice[- ]President)?']
+- code: governor
+  name: Governor
+  group: Governor
+  index: true
+  patterns: ['Governor']
+- code: us-senate
+  name: US Senator
+  group: US Senator
+  index: true
+  patterns: ['U\. ?S\. Sen(ator)?', 'United States Senator']
+- code: us-house
+  name: US Representative
+  group: US Representative
+  patterns: ['U\. ?S\. Rep (?P<district>\d+)', 'U(\. ?S\.|nited States) Representative,? District (?P<district>\d+)']
+- code: lt-governor
+  name: Lieutenant Governor
+  group: Other statewide
+  patterns: ['Lt\. Governor', 'Lieutenant Governor']
+- code: attorney-general
+  name: Attorney General
+  group: Other statewide
+  patterns: ['Attorney Gen(eral)?']
+- code: comptroller
+  name: Comptroller
+  group: Other statewide
+  patterns: ['Comptroller( of Public Accounts)?']
+- code: land-commissioner
+  name: Land Commissioner
+  group: Other statewide
+  patterns: ['Land Comm', '(Land )?Commissioner of (the )?General Land Office']
+- code: agriculture-commissioner
+  name: Agriculture Commissioner
+  group: Other statewide
+  patterns: ['Ag Comm', 'Commissioner of Agriculture', 'Agriculture Commissioner']
+- code: railroad-commissioner
+  name: Railroad Commissioner
+  group: Other statewide
+  patterns: ['RR Comm(?: (?P<seat>\d+))?', 'Railroad Commissioner(?:,? (?:Place )?(?P<seat>\d+))?']
+- code: supreme-court
+  name: Supreme Court
+  group: Other statewide
+  patterns:
+    - 'Sup Ct (?P<seat>Chief|\d+)'
+    - '(?P<seat>Chief) Justice, Supreme Court'
+    - 'Justice, Supreme Court,? Place (?P<seat>\d+)'
+- code: court-criminal-appeals
+  name: Court of Criminal Appeals
+  group: Other statewide
+  patterns:
+    - 'CCA (?P<seat>Pres|\d+)( Judge)?'
+    - '(?P<seat>Pres)iding Judge, Court of Criminal Appeals'
+    - 'Judge, Court of Criminal Appeals,? Place (?P<seat>\d+)'
+- code: tx-senate
+  name: Texas Senate
+  group: Texas Senate and Texas House
+  patterns: ['State Sen (?P<district>\d+)', 'State Senator,? District (?P<district>\d+)']
+- code: tx-house
+  name: Texas House
+  group: Texas Senate and Texas House
+  patterns: ['State Rep (?P<district>\d+)', 'State Representative,? District (?P<district>\d+)']

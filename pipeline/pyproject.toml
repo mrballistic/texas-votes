@@ -1,0 +1,62 @@
+[project]
+name = "txvotes"
+version = "0.1.0"
+description = "Texas election results, reconciled and published as static files"
+readme = "README.md"
+authors = [
+    { name = "mrballistic", email = "88927+mrballistic@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "geopandas>=1.2.1",
+    "httpx>=0.29.0",
+    "lxml>=6.2.1",
+    "pandas>=3.1.2",
+    "pmtiles>=3.8.2",
+    "pyarrow>=27.0.0",
+    "pydantic>=2.14.4",
+    "pyogrio>=0.13.0",
+    "pyyaml>=6.0.5",
+    "shapely>=2.2.0",
+    "typer>=0.30.1",
+]
+
+[project.scripts]
+txvotes = "txvotes.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "mapbox-vector-tile>=2.3.0",
+    "mypy>=2.5.0",
+    "pandas-stubs>=3.1.2.261202",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "types-lxml>=2026.2.16",
+    "types-pyyaml>=6.0.12.20261226",
+    "types-shapely>=2.2.0.20261224",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["geopandas.*", "pyogrio.*", "pmtiles.*", "mapbox_vector_tile.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,24 @@
+# Source party labels (left) to party codes (right).
+labels:
+  D: DEM
+  DEM: DEM
+  R: REP
+  REP: REP
+  L: LIB
+  LIB: LIB
+  G: GRN
+  GRN: GRN
+  I: IND
+  IND: IND
+  W: WRI
+  W-I: WRI
+  # 2006 special elections: Constitution Party
+  C: OTH
+  # Natural Law, US Taxpayers
+  NLP: OTH
+  UST: OTH
+
+# Candidates the source lists with a blank or wrong party.
+overrides:
+  - {election_id: 1996-11-05_general, office: president, candidate: Perot, party: IND}
+  - {election_id: 2012-11-06_general, office: president, candidate: Write-In, party: WRI}
