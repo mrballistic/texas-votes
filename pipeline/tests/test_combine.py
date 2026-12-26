@@ -1,6 +1,8 @@
 import pandas as pd
+import pytest
 
 from txvotes.elections import Election
+from txvotes.errors import StageError
 from txvotes.models import RESULT_COLUMNS
 from txvotes.normalize.combine import combine
 from txvotes.normalize.sos import SosRace
@@ -39,7 +41,7 @@ def frame(election: Election, contest: str, source: str, rows: list[Row]) -> pd.
 
 def race(election: Election, contest: str, rows: list[Row]) -> SosRace:
     df = frame(election, contest, "S7", rows)
-    return SosRace(df, df.groupby("candidate", sort=False)["votes"].sum().to_dict())
+    return SosRace(df, {(n, p): v for _, n, p, v in rows})
 
 
 def candidates(df: pd.DataFrame, geography: str) -> set[tuple[str, str]]:
@@ -120,6 +122,77 @@ def test_lone_railroad_seat_is_dropped() -> None:
     results = combine(precinct, [state]).results
     assert set(results["contest_id"]) == {"railroad-commissioner"}
     assert candidates(results, "precinct") == {("Al Doe", "REP")}
+
+
+def test_railroad_seats_are_matched_by_candidate() -> None:
+    precinct = pd.concat(
+        [
+            frame(G2012, "railroad-commissioner-1", "S1", [("48001-1", "Craddick", "REP", 1)]),
+            frame(G2012, "railroad-commissioner-2", "S1", [("48001-1", "Smitherman", "REP", 2)]),
+        ]
+    )
+    state = [
+        race(G2012, "railroad-commissioner-unexpired", [("48001", "B. Smitherman", "REP", 2)]),
+        race(G2012, "railroad-commissioner", [("48001", "Christi Craddick", "REP", 1)]),
+    ]
+    results = combine(precinct, state).results
+    rows = results[results["geography"] == "precinct"]
+    assert dict(zip(rows["contest_id"], rows["candidate"], strict=True)) == {
+        "railroad-commissioner": "Christi Craddick",
+        "railroad-commissioner-unexpired": "B. Smitherman",
+    }
+
+
+def test_court_seats_are_matched_by_candidate_not_number() -> None:
+    precinct = pd.concat(
+        [
+            frame(G2004, "supreme-court-1", "S1", [("48001-1", "Hankinson", "REP", 1)]),
+            frame(G2004, "supreme-court-3", "S1", [("48001-1", "Enoch", "REP", 2)]),
+        ]
+    )
+    state = [
+        race(G2004, "supreme-court-1", [("48001", "Craig T. Enoch", "REP", 2)]),
+        race(G2004, "supreme-court-4", [("48001", "Deborah Hankinson", "REP", 1)]),
+    ]
+    results = combine(precinct, state).results
+    rows = results[results["geography"] == "precinct"]
+    assert dict(zip(rows["contest_id"], rows["candidate"], strict=True)) == {
+        "supreme-court-1": "Craig T. Enoch",
+        "supreme-court-4": "Deborah Hankinson",
+    }
+
+
+def test_seat_with_the_same_number_but_other_people_exits_4() -> None:
+    precinct = frame(G2004, "supreme-court-1", "S1", [("48001-1", "Hankinson", "REP", 1)])
+    state = race(G2004, "supreme-court-1", [("48001", "Craig T. Enoch", "REP", 2)])
+    with pytest.raises(StageError, match="supreme-court-1") as error:
+        combine(precinct, [state])
+    assert error.value.exit_code == 4
+
+
+def test_accents_do_not_prevent_a_match() -> None:
+    precinct = frame(G2004, "governor", "S1", [("48001-1", "Yanez", "DEM", 1)])
+    results = combine(
+        precinct, [race(G2004, "governor", [("48001", "Linda Yañez", "DEM", 1)])]
+    ).results
+    assert candidates(results, "precinct") == {("Linda Yañez", "DEM")}
+
+
+def test_last_unmatched_candidate_of_a_party_is_matched() -> None:
+    rows = [("48001-1", "Dogget Taylor", "REP", 1), ("48001-1", "Doe", "DEM", 1)]
+    state = [("48001", "Teresa Doggett", "REP", 1), ("48001", "Al Doe", "DEM", 1)]
+    results = combine(
+        frame(G2004, "us-house-10", "S1", rows), [race(G2004, "us-house-10", state)]
+    ).results
+    assert candidates(results, "precinct") == {("Teresa Doggett", "REP"), ("Al Doe", "DEM")}
+
+
+def test_write_in_total_is_not_given_to_one_person() -> None:
+    results = combine(
+        frame(G2004, "president", "S1", [("48001-1", "Write-In", "WRI", 5)]),
+        [race(G2004, "president", [("48001", "Jo Roe", "WRI", 5)])],
+    ).results
+    assert candidates(results, "precinct") == {("Write-In", "WRI")}
 
 
 def test_two_railroad_seats_keep_numbers() -> None:

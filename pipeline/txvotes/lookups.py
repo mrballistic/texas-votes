@@ -54,7 +54,8 @@ def offices() -> dict[str, OfficeInfo]:
 @cache
 def parse_office(label: str) -> Office | None:
     """Map a source's office label to an office, or None when it is out of scope."""
-    text = _UNEXPIRED.sub("", " ".join(label.split()))
+    label = " ".join(label.split())
+    text = _UNEXPIRED.sub("", label)
     for info in offices().values():
         for pattern in info.patterns:
             if match := pattern.fullmatch(text):
@@ -62,6 +63,8 @@ def parse_office(label: str) -> Office | None:
                 district, seat = groups.get("district"), groups.get("seat")
                 if seat is not None:
                     seat = _SEAT_NAMES.get(seat.lower(), seat.lower())
+                elif info.code == "railroad-commissioner" and text != label:
+                    seat = "unexpired"  # two seats without numbers can be on one ballot
                 return Office(info.code, int(district) if district else None, seat)
     return None
 

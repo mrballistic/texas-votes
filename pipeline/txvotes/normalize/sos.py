@@ -20,7 +20,7 @@ _TITLE = re.compile(r"<H3[^>]*>\s*([\d/]+)\s*</H3>\s*([^<]+)", re.IGNORECASE)
 @dataclass(frozen=True)
 class SosRace:
     rows: pd.DataFrame
-    statewide: dict[str, int]
+    statewide: dict[tuple[str, str], int]  # by candidate name and party
 
 
 def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty]) -> SosRace:
@@ -29,7 +29,7 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
     if not title:
         raise StageError(4, f"S7: a page for {election.election_id} has no title")
     month, day, page_year = title[1].split("/")
-    if f"{page_year}-{int(month):02d}-{int(day):02d}" != election.date:
+    if f"{page_year}-{int(month):02d}-{int(day):02d}" != (election.page_date or election.date):
         raise StageError(4, f"S7: page dated {title[1]} was expected to be {election.date}")
     label = title[2].strip().removesuffix("-").strip()
     office = parse_office(label)
@@ -46,7 +46,7 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
         for a, b in zip(first, second, strict=True)
     ]
     where = f"{office.contest_id} in {year}"
-    if len(set(names)) != len(names) or len(parties) != len(names):
+    if len(parties) != len(names):
         raise StageError(4, f"S7: cannot read the candidates for {where}: {names}")
 
     codes: list[str] = []
@@ -58,6 +58,10 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
             unmapped.append(UnmappedParty(party, "S7", int(year), office.contest_id, name))
         codes.append(code or "OTH")
 
+    candidates = list(zip(names, codes, strict=True))
+    if len(set(candidates)) != len(candidates):
+        raise StageError(4, f"S7: a candidate is listed twice for {where}: {candidates}")
+
     counties = {row[0]: _numbers(row[1:-_TOTAL_COLUMNS]) for row in table[3:]}
     if "ALL COUNTIES" in counties:
         totals = counties.pop("ALL COUNTIES")
@@ -65,15 +69,15 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
         totals = next(iter(counties.values()))
     else:
         raise StageError(4, f"S7: no state total for {where}")
-    statewide = dict(zip(names, totals, strict=True))
+    statewide = dict(zip(candidates, totals, strict=True))
     fips = {county: county_fips(county) for county in counties}
     if unknown := [county for county, code in fips.items() if code is None]:
         raise StageError(4, f"S7: unknown counties {', '.join(unknown)} for {where}")
-    for i, name in enumerate(names):
+    for i, (candidate, stated) in enumerate(statewide.items()):
         total = sum(votes[i] for votes in counties.values())
-        if total != statewide[name]:
+        if total != stated:
             raise StageError(
-                4, f"S7: {name}, {where}: state total {statewide[name]}, county sum {total}"
+                4, f"S7: {candidate[0]}, {where}: state total {stated}, county sum {total}"
             )
 
     meta = Election(election.date, election.type)
@@ -97,7 +101,7 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
         }
         for county, votes in counties.items()
         if sum(votes)
-        for name, code, count in zip(names, codes, votes, strict=True)
+        for (name, code), count in zip(candidates, votes, strict=True)
     ]
     frame = pd.DataFrame(rows, columns=RESULT_COLUMNS).astype({"district": "Int64"})
     return SosRace(frame, statewide)

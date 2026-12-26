@@ -2,6 +2,7 @@
 
 import csv
 import re
+import unicodedata
 from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import astuple, dataclass, fields
@@ -25,6 +26,7 @@ RETURNS = {
 _CONTEST = ["election_id", "contest_id"]
 _CANDIDATE = [*_CONTEST, "candidate", "party"]
 _RAILROAD = "railroad-commissioner"
+_SEAT_OFFICES = (_RAILROAD, "supreme-court", "court-criminal-appeals")
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
 
 
@@ -39,7 +41,7 @@ def combine(precinct: pd.DataFrame, races: list[SosRace]) -> Combined:
     state = _concat([race.rows for race in races])
     precinct, state = _drop_lone_railroad_seat(precinct), _drop_lone_railroad_seat(state)
     official = _sum_votes(state, _CANDIDATE)
-    precinct = _use_full_names(precinct, official)
+    precinct = _use_full_names(_match_seats(precinct, official), official)
 
     old = state["election_date"].str[:4].astype(int) <= LAST_YEAR_WITH_STATE_COUNTY_ROWS
     recent = precinct["election_date"].str[:4].astype(int) > LAST_YEAR_WITH_STATE_COUNTY_ROWS
@@ -65,8 +67,53 @@ def _drop_lone_railroad_seat(rows: pd.DataFrame) -> pd.DataFrame:
     return rows.assign(contest_id=rows["contest_id"].mask(lone, _RAILROAD))
 
 
+def _match_seats(precinct: pd.DataFrame, official: pd.DataFrame) -> pd.DataFrame:
+    """Give each precinct contest for a numbered seat the state's ID for the same race.
+
+    The two sources number seats differently (the state used ballot order before 2004), so
+    races are paired by the candidates they share, never by number.
+    """
+    keys = precinct.loc[precinct["office"].isin(_SEAT_OFFICES), _CANDIDATE].drop_duplicates()
+    state = {
+        (str(election), str(contest)): rows
+        for (election, contest), rows in official.groupby(_CONTEST)
+        if str(contest).startswith(_SEAT_OFFICES)
+    }
+    renamed: dict[tuple[str, str], str] = {}
+    for (election, contest), seat in keys.groupby(_CONTEST):
+        office = next(code for code in _SEAT_OFFICES if str(contest).startswith(code))
+        shared = {
+            other: _shared_candidates(seat, rows)
+            for (day, other), rows in state.items()
+            if day == election and other.startswith(office)
+        }
+        best = max(shared, key=lambda other: shared[other], default=None)
+        if best is not None and shared[best]:
+            renamed[(str(election), str(contest))] = best
+        elif contest in shared:
+            raise StageError(4, f"{contest} on {election} has different candidates in S1 and S7")
+    ids = precinct["contest_id"].copy()
+    for (election, contest), other in renamed.items():
+        ids[(precinct["election_id"] == election) & (precinct["contest_id"] == contest)] = other
+    return precinct.assign(contest_id=ids)
+
+
+def _shared_candidates(precinct: pd.DataFrame, state: pd.DataFrame) -> int:
+    return sum(
+        p == q and _is_surname_of(n, m)
+        for n, p in zip(precinct["candidate"], precinct["party"], strict=True)
+        for m, q in zip(state["candidate"], state["party"], strict=True)
+    )
+
+
+def _is_surname_of(surname: str, full_name: str) -> bool:
+    tokens = _surname_tokens(surname)
+    return bool(tokens) and _surname_tokens(full_name)[-len(tokens) :] == tokens
+
+
 def _surname_tokens(name: str) -> list[str]:
-    tokens = [re.sub(r"[^\w]", "", token).lower() for token in name.replace("-", " ").split()]
+    name = unicodedata.normalize("NFKD", name)
+    tokens = [re.sub(r"[^a-z0-9]", "", token.lower()) for token in name.replace("-", " ").split()]
     tokens = [t for t in tokens if t]
     while len(tokens) > 1 and tokens[-1] in _SUFFIXES:
         tokens.pop()
@@ -77,26 +124,41 @@ def _use_full_names(precinct: pd.DataFrame, official: pd.DataFrame) -> pd.DataFr
     full: dict[tuple[str, str, str], list[str]] = {}
     for election, contest, name, party, _ in official.itertuples(index=False):
         full.setdefault((election, contest, party), []).append(name)
-
-    renamed: dict[tuple[str, str, str, str], str] = {}
+    short: dict[tuple[str, str, str], list[str]] = {}
     for election, contest, name, party in (
         precinct[_CANDIDATE].drop_duplicates().itertuples(index=False)
     ):
-        surname = _surname_tokens(name)
-        matches = [
-            candidate
-            for candidate in full.get((election, contest, party), [])
-            if surname and _surname_tokens(candidate)[-len(surname) :] == surname
-        ]
-        if len(matches) == 1:
-            renamed[(election, contest, name, party)] = matches[0]
+        short.setdefault((election, contest, party), []).append(name)
+
+    renamed = [
+        (election, contest, name, party, full_name)
+        for (election, contest, party), names in short.items()
+        for name, full_name in _pair_names(
+            names, full.get((election, contest, party), []), last_one_matches=party != "WRI"
+        ).items()
+    ]
     if not renamed:
         return precinct
-    names = pd.DataFrame(
-        [(*key, value) for key, value in renamed.items()], columns=[*_CANDIDATE, "full_name"]
+    merged = precinct.merge(
+        pd.DataFrame(renamed, columns=[*_CANDIDATE, "full_name"]), on=_CANDIDATE, how="left"
     )
-    merged = precinct.merge(names, on=_CANDIDATE, how="left")
     return merged.assign(candidate=merged["full_name"].fillna(merged["candidate"]))[RESULT_COLUMNS]
+
+
+def _pair_names(
+    names: list[str], full_names: list[str], *, last_one_matches: bool
+) -> dict[str, str]:
+    """Pair surnames with full names within one party in one contest."""
+    pairs: dict[str, str] = {}
+    for name in names:
+        matches = [f for f in full_names if _is_surname_of(name, f)]
+        if len(matches) == 1:
+            pairs[name] = matches[0]
+    left = [n for n in names if n not in pairs]
+    left_full = [f for f in full_names if f not in pairs.values()]
+    if last_one_matches and len(left) == 1 and len(left_full) == 1:
+        pairs[left[0]] = left_full[0]
+    return pairs
 
 
 def _county_sums(precinct: pd.DataFrame) -> pd.DataFrame:

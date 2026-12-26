@@ -49,6 +49,7 @@ class SosElection(BaseModel):
     number: int
     date: IsoDate
     type: ElectionType
+    page_date: IsoDate | None = None  # set when the page prints the wrong date
 
     @property
     def election_id(self) -> str:

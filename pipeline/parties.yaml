@@ -14,6 +14,9 @@ labels:
   W-I: WRI
   # 2006 special elections: Constitution Party
   C: OTH
+  # Socialist Workers
+  SWP: SOC
+  PLP: OTH
   # Natural Law, US Taxpayers
   NLP: OTH
   UST: OTH
