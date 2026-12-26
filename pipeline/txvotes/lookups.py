@@ -12,6 +12,10 @@ _UNEXPIRED = re.compile(r"\s*-?\s*\(?unexpired term\)?\s*$", re.IGNORECASE)
 _SEAT_NAMES = {"pres": "presiding"}
 
 
+# A full term and an unexpired one can be on the same ballot, with no seat number.
+_TWO_RACES = {"railroad-commissioner", "us-house"}
+
+
 @dataclass(frozen=True)
 class Office:
     code: str
@@ -63,8 +67,8 @@ def parse_office(label: str) -> Office | None:
                 district, seat = groups.get("district"), groups.get("seat")
                 if seat is not None:
                     seat = _SEAT_NAMES.get(seat.lower(), seat.lower())
-                elif info.code == "railroad-commissioner" and text != label:
-                    seat = "unexpired"  # two seats without numbers can be on one ballot
+                elif info.code in _TWO_RACES and text != label:
+                    seat = "unexpired"
                 return Office(info.code, int(district) if district else None, seat)
     return None
 

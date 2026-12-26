@@ -24,6 +24,11 @@ S10:
   url: https://data.capitol.texas.gov/
   years: Plans used from 2012 on
   terms: Creative Commons Attribution
+GAZ:
+  name: US Census Bureau 2020 Gazetteer, places
+  url: https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html
+  years: City names and locations
+  terms: Public domain
 FEC:
   name: Federal Election Commission official results
   url: https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/

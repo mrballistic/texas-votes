@@ -8,13 +8,13 @@ from typing import Literal
 
 import pandas as pd
 
-from txvotes.elections import Election, general_election_day, primary_day
+from txvotes.elections import Election, general_election_day, set_day
 from txvotes.errors import StageError
 from txvotes.lookups import map_party, parse_office, tlc_county_fips
 from txvotes.models import RESULT_COLUMNS
 
 _FILE = re.compile(
-    r"(?P<year>\d{4})_(?:General|(?P<party>Democratic|Republican)_(?P<kind>Primary|Runoff))"
+    r"(?P<year>\d{4})_(?:General(?:_Special)?|(?P<special>Special)_Runoff|(?P<party>Democratic|Republican)_(?P<kind>Primary|Runoff))"
     r"_Election_Returns\.csv"
 )
 
@@ -53,10 +53,13 @@ def _election_for(file_name: str, years: range) -> Election | None:
     if not match or int(match["year"]) not in years:
         return None
     year = int(match["year"])
+    if match["special"]:
+        special = set_day("special-runoff", year)
+        return Election(special, "special-runoff") if special else None
     if match["kind"] is None:
         return Election(general_election_day(year), "general")
     kind: Literal["primary", "runoff"] = "primary" if match["kind"] == "Primary" else "runoff"
-    day = primary_day(kind, year)
+    day = set_day(kind, year)
     return Election(day, kind, "DEM" if match["party"] == "Democratic" else "REP") if day else None
 
 

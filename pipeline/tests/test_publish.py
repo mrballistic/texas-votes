@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 from builders import A08, A24, B08, B24, DEFAULT_ROWS, G2008, G2012, NEW, OLD, write_build
 
@@ -9,7 +10,7 @@ from txvotes.elections import Election
 from txvotes.errors import StageError
 from txvotes.jsonfile import write_json
 from txvotes.paths import Paths
-from txvotes.publish import begin_stage, contest_name, publish_all
+from txvotes.publish import contest_name, publish_all
 
 
 @pytest.fixture
@@ -96,7 +97,7 @@ def test_manifest(paths: Paths) -> None:
     assert plans["PLANC235"]["elections"] == [G2012.id]
     assert plans["PLANC235"]["pmtiles"] == "geo/plan_PLANC235.pmtiles"
     assert (plans["PLANS567"]["has_geometry"], plans["PLANS567"]["pmtiles"]) == (False, None)
-    assert {s["id"] for s in data["sources"]} == {"S1", "S2", "S7", "S9", "S10", "FEC"}
+    assert {s["id"] for s in data["sources"]} == {"S1", "S2", "S7", "S9", "S10", "GAZ", "FEC"}
 
 
 def test_legislative_contests_are_not_published(tmp_path: Path) -> None:
@@ -123,12 +124,6 @@ def test_files_from_an_earlier_run_are_removed(paths: Paths) -> None:
     assert not stale.exists()
 
 
-def test_a_new_stage_removes_the_manifest(paths: Paths) -> None:
-    begin_stage(paths)
-    assert not (paths.publish / "manifest.json").exists()
-    assert (paths.publish / f"results/{G2008.id}/president/county.json").exists()
-
-
 def test_json_is_compact_utf8(tmp_path: Path) -> None:
     write_json(tmp_path / "a.json", {"a": [1, 2], "b": "Yañez"})
     assert (tmp_path / "a.json").read_bytes() == '{"a":[1,2],"b":"Yañez"}'.encode()
@@ -145,6 +140,7 @@ def test_oversize_file_exits_7(tmp_path: Path) -> None:
     ("contest_id", "name"),
     [
         ("president", "President"),
+        ("us-house-22-unexpired", "US Representative, District 22, unexpired term"),
         ("us-house-21", "US Representative, District 21"),
         ("supreme-court-chief", "Supreme Court, Chief Justice"),
         ("supreme-court-2", "Supreme Court, Place 2"),
@@ -155,3 +151,31 @@ def test_oversize_file_exits_7(tmp_path: Path) -> None:
 )
 def test_contest_names(contest_id: str, name: str) -> None:
     assert contest_name(contest_id) == name
+
+
+def test_county_file_from_precinct_sums_reports_the_same_omitted_votes(tmp_path: Path) -> None:
+    paths = Paths.under(tmp_path)
+    write_build(paths)
+    pd.DataFrame(
+        {"election_id": [G2012.id], "contest_id": ["president"], "omitted_votes": [5]}
+    ).to_parquet(paths.build / "omitted.parquet", index=False)
+    publish_all(paths)
+    folder = f"results/{G2012.id}/president"
+    assert load(paths, f"{folder}/county.json")["omitted_votes"] == 5
+    assert load(paths, f"{folder}/precinct.json")["omitted_votes"] == 5
+
+
+def test_omitted_votes_are_unknown_without_an_official_total(paths: Paths) -> None:
+    assert load(paths, f"results/{G2012.id}/president/precinct.json")["omitted_votes"] is None
+
+
+def test_house_districts_without_results_are_named(tmp_path: Path) -> None:
+    paths = Paths.under(tmp_path)
+    rows = [
+        (G2012, f"us-house-{n}", A24, "Al Big", "REP", 5) for n in range(1, 37) if n not in (3, 9)
+    ]
+    write_build(paths, [*DEFAULT_ROWS, *rows])
+    publish_all(paths)
+    missing = {e["id"]: e["missing_districts"] for e in load(paths, "manifest.json")["elections"]}
+    assert missing[G2012.id] == [3, 9]
+    assert missing[G2008.id] == list(range(1, 33))

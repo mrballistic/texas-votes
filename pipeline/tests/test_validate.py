@@ -111,3 +111,32 @@ def test_coverage(paths: Paths) -> None:
     old, county = rows.loc[(G2008.id, "precinct")], rows.loc[(G2008.id, "county")]
     assert (old["units_with_results"], old["units_in_geometry"]) == (2, 2)
     assert (county["units_with_results"], county["units_in_geometry"]) == (1, 2)
+
+
+def write_ins(paths: Paths, precinct_total: int) -> dict[str, list[dict[str, object]]]:
+    write_build(
+        paths, [*DEFAULT_ROWS, (G2008, "president", A08, "Write-In", "WRI", precinct_total)]
+    )
+    totals = [
+        *DEFAULT_OFFICIAL,
+        (G2008, "president", "Ed One", "WRI", 6, "S7"),
+        (G2008, "president", "Jo Two", "WRI", 4, "S7"),
+    ]
+    official(totals).to_parquet(paths.build / "official.parquet", index=False)
+    validate_all(paths)
+    return json.loads((paths.publish / "reconciliation.json").read_text())
+
+
+def test_a_write_in_line_covers_the_named_write_in_candidates(paths: Paths) -> None:
+    data = write_ins(paths, 25)
+    assert [(r["candidate"], r["votes"]) for r in data["unmatched"]] == [("Write-In", 25)]
+    assert [r["candidate"] for r in data["omitted"]] == ["Bob Barr"]
+
+
+def test_candidates_without_an_official_total_are_listed(paths: Paths) -> None:
+    write_build(paths, [*DEFAULT_ROWS, (G2008, "president", A08, "Al Extra", "GRN", 3)])
+    validate_all(paths)
+    data = json.loads((paths.publish / "reconciliation.json").read_text())
+    assert data["unmatched"] == [
+        {"election_id": G2008.id, "contest_id": "president", "candidate": "Al Extra", "votes": 3}
+    ]
