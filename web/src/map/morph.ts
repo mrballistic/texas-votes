@@ -7,14 +7,16 @@ export interface Look {
 }
 
 export interface Morph {
-  /** Move every block to a new look, starting from wherever it is now. */
-  to(targets: ReadonlyMap<string, Look>): void
+  /** Move every block to a new look, starting from wherever it is now. A block without one sinks, fading to `empty`. */
+  to(targets: ReadonlyMap<string, Look>, empty?: Look): void
   current(id: string): Look | undefined
   dispose(): void
 }
 
 interface Options {
   apply: (id: string, look: Look) => void
+  /** The block has sunk and has no look of its own any more. */
+  release?: (id: string) => void
   onFrame?: () => void
   duration?: number
   reduced?: () => boolean
@@ -39,6 +41,7 @@ const settle = (t: number): number => 1 - (1 - t) ** 4
 
 export function createMorph({
   apply,
+  release,
   onFrame,
   duration = 900,
   reduced = () => false,
@@ -62,14 +65,17 @@ export function createMorph({
         look.b = from.b + (to.b - from.b) * k
       }
       apply(id, look)
-      if (t === 1 && leaving) blocks.delete(id)
+      if (t === 1 && leaving) {
+        blocks.delete(id)
+        release?.(id)
+      }
     }
     onFrame?.()
     if (t < 1) cancel = schedule(frame)
   }
 
   return {
-    to(targets) {
+    to(targets, empty) {
       cancel?.()
       for (const [id, to] of targets) {
         const block = blocks.get(id)
@@ -79,7 +85,7 @@ export function createMorph({
       for (const [id, block] of blocks) {
         if (targets.has(id)) continue
         block.from = { ...block.now }
-        block.to = { ...block.now, h: 0 }
+        block.to = { ...block.now, ...empty, h: 0 }
         block.leaving = true
       }
       started = now()

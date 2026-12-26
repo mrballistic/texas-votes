@@ -27,7 +27,7 @@ watch(() => view.contest.id, (id) => {
 
 const unit = computed(() =>
   props.result.geography === view.geography ? view.unit : null)
-const title = computed(() => (unit.value ? props.placeName(unit.value) : 'Statewide'))
+const title = computed(() => (unit.value ? props.placeName(unit.value) : /-\d+$/.test(props.result.contest_id) ? 'Whole district' : 'Statewide'))
 const total = computed(() => {
   const votes = unit.value ? props.result.votes[props.result.units.indexOf(unit.value)] : props.result.statewide
   return votes?.reduce((sum, v) => sum + v, 0) ?? 0

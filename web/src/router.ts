@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import ExploreView from './views/ExploreView.vue'
 
@@ -11,6 +12,10 @@ export const router = createRouter({
   ],
 })
 
+/** The address each view last had, so the header returns to it. */
+export const lastSeen = reactive<Record<string, string>>({})
+
 router.afterEach((to) => {
+  lastSeen[to.path] = to.fullPath
   if (typeof to.meta.title === 'string') document.title = `${to.meta.title} | Texas Votes Atlas`
 })

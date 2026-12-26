@@ -1,10 +1,11 @@
 import {
-  addProtocol, Map as MapLibre, type MapMouseEvent, setWorkerUrl,
+  addProtocol, type ExpressionSpecification, Map as MapLibre, type MapMouseEvent, setWorkerUrl,
   type StyleSpecification,
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Protocol } from 'pmtiles'
+import { NO_DATA, toLook } from '@/lib/looks'
 import type { BlockKind, Theme } from '@/lib/types'
 import { type Camera, frame } from './frame'
 import { GroundLayer } from './groundLayer'
@@ -88,6 +89,8 @@ export class BlockMapController {
       pixelRatio: Math.min(window.devicePixelRatio, 2),
       maxPitch: 68,
       minZoom: 3.5,
+      // Room to put any corner of Texas anywhere on screen, but not to lose it.
+      maxBounds: [-122, 16, -78, 46],
       maxZoom: 15,
       keyboard: false,
       renderWorldCopies: false,
@@ -135,13 +138,18 @@ export class BlockMapController {
     await this.ready
     this.active = blocks
     if (!this.map.getSource(blocks.id)) this.addBlocks(blocks)
-    for (const [id, morph] of this.morphs) morph.to(id === blocks.id ? looks : new Map())
+    const empty = toLook(NO_DATA[this.options.theme], 0)
+    for (const [id, morph] of this.morphs) {
+      if (id === blocks.id) morph.to(looks, empty)
+      else morph.to(new Map())
+    }
   }
 
   setTheme(theme: Theme): void {
     this.options.theme = theme
     this.ground.theme = theme
     this.map.setLight(SUN[theme].light)
+    for (const id of this.morphs.keys()) this.map.setPaintProperty(id, 'fill-extrusion-color', this.color())
     this.map.triggerRepaint()
   }
 
@@ -246,17 +254,13 @@ export class BlockMapController {
       url: tilesUrl(tiles),
       promoteId: { county: 'county_id', precinct: 'unit_id', district: 'district' }[geography],
     })
-    const channel = (name: string): ['coalesce', ['feature-state', string], number] => [
-      'coalesce', ['feature-state', name], 0,
-    ]
     this.map.addLayer(
       {
         id, type: 'fill-extrusion', source: id, 'source-layer': id,
         paint: {
-          'fill-extrusion-color': ['rgb', channel('r'), channel('g'), channel('b')],
+          'fill-extrusion-color': this.color(),
           'fill-extrusion-height': 0,
           'fill-extrusion-vertical-gradient': true,
-          // Until its result arrives, a block has no color; keep it out of sight.
           'fill-extrusion-opacity': 1,
         },
         metadata: { geography },
@@ -271,9 +275,19 @@ export class BlockMapController {
         apply: (unit, { h, r, g, b }) => {
           this.map.setFeatureState({ source: id, sourceLayer: id, id: unit }, { h, r, g, b })
         },
+        release: (unit) => { this.map.removeFeatureState({ source: id, sourceLayer: id, id: unit }) },
         onFrame: () => { this.ground.refresh() },
       }),
     )
+  }
+
+  /** A block's own color, or gray when it has no votes in this contest. */
+  private color(): ExpressionSpecification {
+    const channel = (name: string): ExpressionSpecification => ['number', ['feature-state', name], 0]
+    return [
+      'case', ['==', ['feature-state', 'h'], null], NO_DATA[this.options.theme],
+      ['rgb', channel('r'), channel('g'), channel('b')],
+    ]
   }
 
   private paintHeights(): void {

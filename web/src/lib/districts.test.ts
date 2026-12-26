@@ -27,6 +27,7 @@ describe('opening the Districts view', () => {
   })
   it.each([
     ['an unknown plan', { a: 'NOPE' }], ['a plan of another chamber', { a: 'PLANS0' }],
+    ['the same plan twice', { a: 'PLANC2', b: 'PLANC2' }],
     ['a primary', { e: '2020-03-03_primary-dem' }], ['a plan without boundaries', { ch: 'tx-senate', a: 'PLANS0' }],
   ])('falls back and says so for %s', (_, q) => {
     expect(openDistricts(manifest, q).bad).toBe(true)

@@ -44,10 +44,14 @@ const planA = computed(() => plan(state.value?.a ?? null))
 const planB = computed(() => plan(state.value?.b ?? null))
 const inEffect = computed(() => plans.value.find((p) => p.elections.includes(state.value?.election ?? ''))?.id)
 
-const metrics = (id: () => string | null | undefined) => useAsync(() => {
-  const plan = id()
-  return state.value && plan ? data.planMetrics(plan, state.value.election, state.value.contest) : null
-})
+const metrics = (id: () => string | null | undefined) => {
+  const job = useAsync(() => {
+    const plan = id()
+    return state.value && plan ? data.planMetrics(plan, state.value.election, state.value.contest) : null
+  })
+  // After a failure the last numbers belong to another election, so they must not stay.
+  return { ...job, value: computed(() => (job.failed.value ? null : job.value.value)) }
+}
 const a = metrics(() => state.value?.a)
 const b = metrics(() => state.value?.b)
 const index = useAsync(() => (state.value?.a ? data.planIndex(state.value.a) : null))
@@ -75,7 +79,8 @@ const first = useTemplateRef('first')
 const second = useTemplateRef('second')
 const maps = () => [first.value, second.value]
 const follow = (other: { follow: (c: Camera) => void } | null, camera: Camera): void => { other?.follow(camera) }
-watch(planB, () => { first.value?.reset() })
+// The maps change size only when the second appears or goes; both then start from the whole state.
+watch(() => planB.value === null, () => { maps().forEach((m) => m?.reset()) })
 
 const asked = ref<MetricId | null>(null)
 const open = computed({ get: () => asked.value !== null, set: (on) => { if (!on) asked.value = null } })
@@ -110,14 +115,14 @@ const NONE: readonly OutlineUnit[] = []
               <option v-for="c in contests" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select><v-icon :icon="mdiChevronDown" size="20" /></span>
           </label>
-          <label>Plan A
+          <label class="plan">Plan A
             <span><select v-model="state.a">
               <option v-for="p in plans" :key="p.id" :value="p.id" :disabled="!p.has_geometry">
                 {{ planLabel(p) }}{{ p.has_geometry ? (p.id === inEffect ? ', in effect' : '') : ', no digital boundaries' }}
               </option>
             </select><v-icon :icon="mdiChevronDown" size="20" /></span>
           </label>
-          <label>Plan B
+          <label class="plan">Plan B
             <span><select v-model="state.b">
               <option :value="null">None</option>
               <option v-for="p in plans" :key="p.id" :value="p.id" :disabled="!p.has_geometry || p.id === state.a">
@@ -156,7 +161,7 @@ const NONE: readonly OutlineUnit[] = []
             The scores failed to load. <button type="button" @click="a.retry(); b.retry()">Retry</button>
           </p>
           <div v-else class="scroll" tabindex="0" role="region" aria-label="Plan scores">
-            <table>
+            <table role="table">
               <thead>
                 <tr>
                   <th scope="col">Measure</th>
@@ -170,8 +175,8 @@ const NONE: readonly OutlineUnit[] = []
                     <div class="measure">{{ row.name }}
                       <button type="button" class="info" :aria-label="`About ${row.name}`" @click="asked = row.id"><v-icon :icon="mdiInformationOutline" size="20" /></button></div>
                   </th>
-                  <td>{{ row.a }}</td>
-                  <template v-if="planB"><td>{{ row.b ?? 'Loading' }}</td><td>{{ row.difference ?? 'Loading' }}</td></template>
+                  <td :data-plan="planB ? `Plan A` : undefined">{{ row.a }}</td>
+                  <template v-if="planB"><td data-plan="Plan B">{{ row.b ?? 'Loading' }}</td><td data-plan="B minus A">{{ row.difference ?? 'Loading' }}</td></template>
                 </tr>
               </tbody>
             </table>
@@ -223,7 +228,7 @@ h1 { font-size: 2.25rem; font-weight: 750; letter-spacing: -0.025em; }
 label { display: grid; gap: 4px; font-size: 0.875rem; }
 label span { position: relative; display: block; }
 label .v-icon { position: absolute; right: 10px; top: 14px; pointer-events: none; }
-select { font: inherit; font-size: 1rem; font-weight: 600; color: inherit; appearance: none; background: var(--panel-raised); border: 0; border-radius: var(--radius); min-height: 48px; padding: 0 38px 0 14px; cursor: pointer; max-width: 82vw; }
+select { font: inherit; font-size: 1rem; font-weight: 600; color: inherit; appearance: none; background: var(--panel-raised); border: 0; border-radius: var(--radius); min-height: 48px; padding: 0 38px 0 14px; cursor: pointer; width: 100%; text-overflow: ellipsis; }
 .maps { display: grid; gap: 3px; height: min(620px, 66dvh); }
 .maps.two { grid-template-columns: 1fr 1fr; }
 .under { display: flex; flex-wrap: wrap; align-items: start; gap: 18px 40px; padding-block: 18px; }
@@ -245,13 +250,23 @@ td { font-weight: 650; }
 .help { background: var(--panel); padding: 26px; border-radius: var(--radius); display: grid; gap: 14px; justify-items: start; }
 .formula { justify-self: stretch; padding: 12px 14px; background: var(--panel-raised); border-radius: 4px; font-weight: 600; }
 .broken { min-height: 60dvh; display: grid; place-content: center; justify-items: center; gap: 14px; }
+/* Both plans share a row, so neither is stranded. */
+@media (max-width: 1279px) { .fields { max-width: 860px; } .fields label { flex: 1 1 auto; } .fields .plan { flex-basis: 40%; } }
 @media (max-width: 959px) {
   .ask, .under, .facts { padding-inline: 14px; }
   h1 { font-size: 1.75rem; }
   .maps.two { grid-template-columns: 1fr; grid-auto-rows: 1fr; height: max(720px, 88dvh); }
-  .fields label { flex: 1 1 auto; }
-  select { width: 100%; }
   .facts, .facts.two { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 559px) { .under :deep(ul) { grid-template-columns: auto; } .maps { height: 54dvh; } }
+@media (max-width: 699px) {
+  .fields .plan { flex-basis: 100%; }
+  /* Three columns of words do not fit a phone: each measure becomes its own block. */
+  .two table, .two tbody { display: block; }
+  .two thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .two tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; padding-block: 6px 14px; border-bottom: 1px solid var(--line); }
+  .two tbody th { grid-column: 1 / -1; padding: 0; border: 0; }
+  .two td { padding: 0; border: 0; font-size: 0.9375rem; line-height: 1.35; }
+  .two td::before { content: attr(data-plan); display: block; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
+}
 </style>

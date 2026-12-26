@@ -36,6 +36,8 @@ describe('opening', () => {
     [{ g: 'galaxy' }],
     [{ ch: 'city-council' }],
     [{ u: 'zzz' }],
+    [{ u: '99999' }],
+    [{ u: '48002' }],
   ])('ignores %o with a notice', (query) => {
     const view = open(query)
     expect(view.query).toEqual({})
@@ -44,12 +46,21 @@ describe('opening', () => {
   it('drops a precinct from another set of precinct lines', () => {
     const view = open({ e: '2020-11-03_general', g: 'precinct', u: 'old:48453-0001' })
     expect(view.unit).toBeNull()
-    expect(view.notice).toBe(BAD_LINK)
+    expect(view.notice).toBe(LINES_CHANGED)
   })
   it('refuses precincts for a county-only election', () => {
     const view = open({ e: '1992-11-03_general', g: 'precinct' })
     expect(view.geography).toBe('county')
     expect(view.notice).toBe(COUNTY_ONLY)
+  })
+})
+
+describe('district lines', () => {
+  it('stops playback when they change', () => {
+    const view = open()
+    view.play()
+    view.setChamber('congress')
+    expect([view.playing, view.chamber]).toEqual([false, 'congress'])
   })
 })
 

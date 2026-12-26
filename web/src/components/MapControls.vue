@@ -38,7 +38,7 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
     </div>
     <label class="lines">
       <span class="sr-only">District lines</span>
-      <select v-model="view.chamber">
+      <select :value="view.chamber" @change="view.setChamber(($event.target as HTMLSelectElement).value as Overlay)">
         <option v-for="{ value, title } in LINES" :key="value" :value="value">{{ title }}</option>
       </select>
       <v-icon :icon="mdiChevronDown" size="20" />
@@ -61,7 +61,7 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
 .tools { gap: 0; }
 .group button, .tools button {
   min-height: 38px; min-width: 40px; padding: 0 12px; border-radius: 4px; font-weight: 600; font-size: 0.875rem;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color 150ms;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color 150ms, color 150ms;
 }
 .tools button:not(.table) { padding: 0; }
 .controls button:hover { background: var(--panel-raised); }

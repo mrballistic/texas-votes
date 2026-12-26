@@ -18,7 +18,10 @@ import { data } from '@/lib/data'
 import { formatDate, formatPercent, formatVotes } from '@/lib/format'
 import { cityLabels, districtLabels } from '@/lib/labels'
 import { looksOf, place } from '@/lib/looks'
+import { reach } from '@/lib/reach'
+import { createRecent } from '@/lib/recent'
 import { bars } from '@/lib/rows'
+import type { Look } from '@/map/morph'
 import type { OutlineUnit } from '@/map/outlines'
 import { useView } from '@/stores/view'
 
@@ -49,10 +52,20 @@ onBeforeUnmount(() => { view.pause() })
 
 const result = useAsync(() =>
   ready.value ? data.result(view.election.id, view.contest.id, view.geography) : null)
-const shown = result.value
+/** The latest result to arrive. Once a load fails it no longer matches the heading, so nothing may show it. */
+const shown = computed(() => (result.failed.value ? null : result.value.value))
+/** Still the previous result, while the next one loads. */
+const stale = computed(() => result.loading.value && !!shown.value &&
+  (shown.value.election_id !== view.election.id || shown.value.contest_id !== view.contest.id))
 const blocks = computed(() =>
-  manifest.value.value && shown.value ? blocksFor(manifest.value.value, shown.value) : null)
-const looks = computed(() => (shown.value ? looksOf(shown.value, theme.value) : null))
+  manifest.value.value && result.value.value ? blocksFor(manifest.value.value, result.value.value) : null)
+const focus = ref<OutlineUnit['bbox'] | null>(null)
+// Only a different area moves the map, so stepping through elections of one district does not.
+watch(() => shown.value && reach(shown.value.units, counties.value.value?.units ?? []), (area) => {
+  if (shown.value && String(area) !== String(focus.value)) focus.value = area
+})
+const NOTHING: ReadonlyMap<string, Look> = new Map()
+const looks = computed(() => (shown.value ? looksOf(shown.value, theme.value) : result.failed.value ? NOTHING : null))
 const names = computed(() => new Map(counties.value.value?.units.map((c) => [c.id, c.name])))
 const placeName = (id: string): string => place(id, names.value).name
 
@@ -67,10 +80,15 @@ const table = ref(false)
 const noMap = ref(false)
 onMounted(() => { flat.value = false })
 /** Tablets drop the graphics context of a page in the background. Start the map again, unless it keeps failing. */
-const losses = ref(0)
+const starts = ref(0)
+const recentLosses = createRecent(60_000)
 function onLost(): void {
-  if (losses.value < 5) losses.value++
+  if (recentLosses() <= 5) starts.value++
   else noMap.value = true
+}
+function tryAgain(): void {
+  noMap.value = false
+  starts.value++
 }
 
 const labels = computed(() => [
@@ -105,7 +123,7 @@ const snack = computed({
 </script>
 
 <template>
-  <main id="main" class="explore" :style="{ '--away': camera.away }">
+  <main id="main" class="explore" :style="{ '--away': focus ? 1 : camera.away }">
     <div v-if="manifest.failed.value" class="broken">
       <p>Election data failed to load.</p>
       <v-btn variant="flat" color="primary" @click="manifest.retry">Retry</v-btn>
@@ -116,9 +134,9 @@ const snack = computed({
         <SkyScene :theme="theme" :tilt="camera.tilt" :away="camera.away" />
         <div class="sight">
           <BlockMap
-            v-if="blocks && !noMap" ref="map" :key="losses" :blocks="blocks" :looks="looks" :theme="theme" :flat="flat"
+            v-if="blocks && !noMap" ref="map" :key="starts" :blocks="blocks" :looks="looks" :theme="theme" :flat="flat"
             :selected="view.unit" :counties="counties.value.value?.units ?? []" :labels="labels"
-            :districts="districts.value.value?.units ?? NONE" :padding="padding" :describe="describe"
+            :districts="districts.value.value?.units ?? NONE" :padding="padding" :focus="focus" :describe="describe"
             @select="view.selectUnit" @camera="camera = $event" @failed="noMap = true" @lost="onLost"
             @hover="(id, x, y) => (tip = id ? { id, x, y } : null)"
           />
@@ -127,7 +145,10 @@ const snack = computed({
           />
           <div v-if="noMap" class="broken">
             <p>This browser could not draw the 3D map. The results are all in the data table.</p>
-            <v-btn variant="flat" color="primary" @click="table = true">Open data table</v-btn>
+            <div class="choices">
+              <v-btn variant="flat" color="primary" @click="table = true">Open data table</v-btn>
+              <v-btn variant="text" @click="tryAgain">Try the map again</v-btn>
+            </div>
           </div>
         </div>
         <v-progress-linear v-if="result.loading.value" indeterminate height="3" color="primary" class="progress" aria-label="Loading results" />
@@ -138,12 +159,12 @@ const snack = computed({
         </div>
       </div>
       <TimelineStrip class="strip" />
-      <MapLegend v-if="shown" class="key" :result="shown" :theme="theme" :flat="flat" />
+      <MapLegend v-if="shown" class="key" :class="{ flat }" :result="shown" :theme="theme" :flat="flat" />
       <div class="corner">
         <MapControls v-model:flat="flat" @reset="map?.reset()" @zoom="map?.zoomBy($event)" @table="table = true" />
       </div>
       <PlacePanel
-        v-if="shown" class="place" :result="shown" :theme="theme" :place-name="placeName"
+        v-if="shown" class="place" :class="{ stale }" :aria-busy="stale" :result="shown" :theme="theme" :place-name="placeName"
         @close="view.selectUnit(null)" @zoom="view.unit && map?.zoomTo(view.unit)"
       />
       <DataTable v-if="shown" v-model="table" :result="shown" :title="tableTitle" :place-name="placeName" @select="view.selectUnit" />
@@ -180,6 +201,10 @@ const snack = computed({
 }
 .failed button { min-height: 44px; text-decoration: underline; color: var(--link); margin-left: 8px; }
 .broken { position: absolute; inset: var(--header) 0 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Only a load slow enough to notice dims the old numbers. */
+.place { transition: opacity 200ms; }
+.stale { opacity: 0.4; transition-delay: 250ms; }
 .waiting { position: absolute; inset: 0; padding-top: var(--header); background: var(--panel); }
 
 /* Tablet on its side: a slimmer panel, and the legend out over the Gulf. */
@@ -187,6 +212,8 @@ const snack = computed({
   .place { width: 320px; }
   .corner { margin-bottom: 14px; }
   .key { justify-self: end; margin: 0 14px 14px 0; }
+  /* Seen from above, the coast reaches under the legend. */
+  .key.flat { background: color-mix(in srgb, var(--panel) 94%, transparent); }
 }
 /* Upright tablet: map, timeline, then the place below. The legend takes the empty corner of the sky. */
 @media (max-width: 959px) {

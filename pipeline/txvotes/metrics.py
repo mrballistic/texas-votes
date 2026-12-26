@@ -92,17 +92,19 @@ def plan_contest_metrics(
     votes: pd.DataFrame,
     shapes: dict[int, DistrictShape],
 ) -> PlanContestMetrics:
-    """`votes` has one row per district and party."""
-    ranked = votes.groupby("party")["votes"].sum().sort_values(ascending=False)
-    parties = [str(party) for party in ranked[ranked > 0].index[:2]]
-    p1, p2 = parties[0], parties[1] if len(parties) > 1 else None
-    table = votes.pivot_table(index="district", columns="party", values="votes", aggfunc="sum")
+    """`votes` has one row per district and candidate. P1 and P2 are the two leading candidates."""
+    ranked = votes.groupby(["candidate", "party"])["votes"].sum().sort_values(ascending=False)
+    leaders = list(ranked[ranked > 0].index[:2])
+    c1, p1 = leaders[0]
+    c2, p2 = leaders[1] if len(leaders) > 1 else (None, None)
+    party_of = dict(ranked.index)
+    table = votes.pivot_table(index="district", columns="candidate", values="votes", aggfunc="sum")
     table = table.reindex(sorted(shapes)).fillna(0).round().astype(int)
 
     districts = []
     for district, row in table.iterrows():
         number, total = int(str(district)), int(row.sum())
-        first, second = int(row[p1]), int(row[p2]) if p2 else 0
+        first, second = int(row[c1]), int(row[c2]) if c2 else 0
         districts.append(
             DistrictMetrics.model_validate(
                 {
@@ -110,7 +112,7 @@ def plan_contest_metrics(
                     "p1": first,
                     "p2": second,
                     "other": total - first - second,
-                    "winner": str(row.idxmax()) if total else None,
+                    "winner": party_of[row.idxmax()] if total else None,
                     "polsby_popper": shapes[number].polsby_popper,
                     "reock": shapes[number].reock,
                 }

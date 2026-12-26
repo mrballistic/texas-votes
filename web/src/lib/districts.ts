@@ -58,7 +58,7 @@ export function openDistricts(manifest: Manifest, q: Record<string, unknown>): D
   const contest = known(q.c, contests) ?? (contests.includes('president') ? 'president' : (contests[0] ?? ''))
   const drawn = plansOf(manifest, chamber).filter((p) => p.has_geometry).map((p) => p.id)
   const a = known(q.a, drawn) ?? planInEffect(manifest, chamber, election)
-  const b = known(q.b, drawn)
+  const b = known(q.b, drawn.filter((id) => id !== a))
   return { chamber, election, contest, a, b, bad }
 }
 

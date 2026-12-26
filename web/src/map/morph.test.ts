@@ -8,6 +8,7 @@ function setup(reduced = false) {
   let frame: (() => void) | null = null
   const shown = new Map<string, Look>()
   const onFrame = vi.fn()
+  const released: string[] = []
   const morph = createMorph({
     duration: 1000,
     reduced: () => reduced,
@@ -17,6 +18,7 @@ function setup(reduced = false) {
       return () => { frame = null }
     },
     apply: (id, l) => shown.set(id, { ...l }),
+    release: (id) => { released.push(id) },
     onFrame,
   })
   const advance = (ms: number) => {
@@ -25,7 +27,7 @@ function setup(reduced = false) {
     frame = null
     run?.()
   }
-  return { morph, shown, advance, onFrame, idle: () => frame === null }
+  return { morph, shown, released, advance, onFrame, idle: () => frame === null }
 }
 
 describe('morph', () => {
@@ -68,6 +70,18 @@ describe('morph', () => {
     advance(1000)
     expect(shown.get('a')?.h).toBe(0)
     expect(morph.current('a')).toBeUndefined()
+  })
+  it('fades a block that has no votes to the empty color, then lets it go', () => {
+    const { morph, shown, advance, released } = setup()
+    morph.to(new Map([['a', look(100, 200)]]))
+    advance(1000)
+    morph.to(new Map(), look(0, 40))
+    advance(300)
+    expect(shown.get('a')?.r).toBeLessThan(200)
+    expect(released).toEqual([])
+    advance(700)
+    expect(shown.get('a')).toEqual(look(0, 40))
+    expect(released).toEqual(['a'])
   })
   it('jumps in one frame when motion is reduced', () => {
     const { morph, shown, onFrame, idle } = setup(true)

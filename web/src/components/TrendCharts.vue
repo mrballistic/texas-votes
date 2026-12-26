@@ -2,7 +2,8 @@
 import { max } from 'd3-array'
 import { scaleLinear, scaleUtc } from 'd3-scale'
 import { line } from 'd3-shape'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
+import { useWidth } from '@/composables/useWidth'
 import { partyInk } from '@/lib/colors'
 import { formatPercent, formatVotes } from '@/lib/format'
 import { PARTY_NAMES } from '@/lib/parties'
@@ -13,7 +14,8 @@ const props = defineProps<{ trend: Trend; theme: Theme; current: string }>()
 const emit = defineEmits<{ select: [election: string] }>()
 const asTable = ref(false)
 
-const W = 332
+const root = useTemplateRef('root')
+const W = useWidth(root, 332)
 const SHARE_H = 168
 const TOTAL_H = 84
 const RIGHT = 38
@@ -21,7 +23,7 @@ const RIGHT = 38
 const elections = computed(() => props.trend.totals)
 const x = computed(() => {
   const dates = elections.value.map((e) => new Date(e.date))
-  return scaleUtc().domain([dates[0] ?? new Date(), dates.at(-1) ?? new Date()]).range([10, W - RIGHT - 8])
+  return scaleUtc().domain([dates[0] ?? new Date(), dates.at(-1) ?? new Date()]).range([10, W.value - RIGHT - 8])
 })
 const highest = computed(() =>
   max(props.trend.lines.flatMap((l) => l.points.map((p) => p?.share ?? 0))) ?? 1)
@@ -33,7 +35,7 @@ const path = computed(() =>
     .x((p) => x.value(new Date(p?.date ?? 0))).y((p) => y.value(p?.share ?? 0)))
 const at = (date: string): number => x.value(new Date(date))
 const here = computed(() => elections.value.find((e) => e.election === props.current))
-const step = computed(() => (W - RIGHT) / Math.max(1, elections.value.length))
+const step = computed(() => (W.value - RIGHT) / Math.max(1, elections.value.length))
 const years = computed(() => {
   const list = elections.value
   const every = Math.ceil(list.length / 5)
@@ -49,7 +51,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
 </script>
 
 <template>
-  <div class="charts">
+  <div ref="root" class="charts">
     <p class="key">
       <span v-for="{ party } in trend.lines" :key="party"><i :style="{ background: partyInk(party, theme) }" />{{ PARTY_NAMES[party] }}</span>
       <button type="button" class="toggle" :aria-pressed="asTable" @click="asTable = !asTable">

@@ -21,6 +21,8 @@ const props = defineProps<{
   labels: readonly MapLabel[]
   districts: readonly OutlineUnit[]
   padding: Padding
+  /** Look at this part of the state; null is all of it. */
+  focus?: OutlineUnit['bbox'] | null
   describe: (id: string) => string
   /** On a page that scrolls, the wheel moves the page until the visitor clicks the map. */
   pageScrolls?: boolean
@@ -81,6 +83,7 @@ onMounted(async () => {
     if (props.looks) void map.show(props.blocks, props.looks)
     map.setDistricts(props.districts)
     await map.setFlat(props.flat)
+    if (props.focus) map.fit(props.focus)
   } catch (error) {
     console.error('The map could not start', error)
     emit('failed')
@@ -109,6 +112,10 @@ watch(() => props.districts, (units) => controller.value?.setDistricts(units))
 watch(() => props.selected, (id) => {
   controller.value?.setSelected(id)
   void loadDetail()
+})
+watch(() => props.focus, (now, before) => {
+  if (now) controller.value?.fit(now)
+  else if (before) controller.value?.reset()
 })
 watch(() => props.padding, (padding) => controller.value?.setPadding(padding))
 

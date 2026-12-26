@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { mdiWeatherSunny, mdiWeatherSunset } from '@mdi/js'
+import { lastSeen } from '@/router'
 import { useAtlasTheme } from '@/composables/useTheme'
 
 const { theme, toggle } = useAtlasTheme()
@@ -15,7 +16,7 @@ const links = [
     <a class="skip" href="#main">Skip to results</a>
     <p class="name">Texas Votes Atlas</p>
     <nav aria-label="Main">
-      <router-link v-for="link in links" :key="link.to" :to="link.to">
+      <router-link v-for="link in links" :key="link.to" :to="lastSeen[link.to] ?? link.to">
         <template v-if="link.short">
           <span class="wide">{{ link.name }}</span><span class="narrow">{{ link.short }}</span>
         </template>

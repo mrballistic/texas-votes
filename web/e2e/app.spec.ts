@@ -106,6 +106,69 @@ test('the data table sorts places and downloads CSV', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Harris County' })).toBeVisible()
 })
 
+test('places outside a contest are gray, not the last winner', async ({ page }) => {
+  await page.route('**/us-house-10/county.json', async (route) => {
+    const result = await (await route.fetch()).json() as { units: string[]; votes: number[][] }
+    const at = result.units.indexOf(HARRIS.id)
+    result.units.splice(at, 1)
+    result.votes.splice(at, 1)
+    await route.fulfill({ json: result })
+  })
+  await page.goto('/?e=2012-11-06_general')
+  await settled(page)
+  const harrisColor = () => atlas<string>(page, `(() => {
+    const own = a.map.getFeatureState({ source: 'counties', sourceLayer: 'counties', id: '${HARRIS.id}' })
+    return 'h' in own ? 'its own' : JSON.stringify(a.map.getPaintProperty('counties', 'fill-extrusion-color'))
+  })()`)
+  expect(await harrisColor()).toBe('its own')
+  await page.getByRole('button', { name: 'President', exact: true }).click()
+  await page.getByText(/District 10/).last().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('District 10')
+  await expect.poll(harrisColor).toContain('#4b4460')
+  await expect(page.getByRole('heading', { name: 'Whole district' })).toBeVisible()
+})
+
+test('a result that fails to load never leaves old numbers under a new heading', async ({ page }) => {
+  await page.goto('/')
+  await settled(page)
+  await page.route('**/2012-11-06_general/president/county.json', (route) => route.abort())
+  await page.goto('/?e=2020-11-03_general')
+  await settled(page)
+  await page.getByRole('slider').press('ArrowLeft')
+  await expect(page.getByRole('alert')).toContainText('failed to load')
+  await expect(page.getByRole('heading', { name: 'Statewide' })).toHaveCount(0)
+  await page.unroute('**/2012-11-06_general/president/county.json')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('heading', { name: 'Statewide' })).toBeVisible()
+  await expect(page.getByText(/November 6, 2012/)).toBeVisible()
+})
+
+test('each view is as you left it when you come back', async ({ page }) => {
+  await page.goto('/?u=48201')
+  await expect(page.getByRole('heading', { name: 'Harris County' })).toBeVisible()
+  await page.getByRole('link', { name: 'Districts' }).click()
+  await expect(page.getByRole('heading', { name: 'One election, different lines' })).toBeVisible()
+  await page.getByRole('link', { name: 'Explore' }).click()
+  await expect(page.getByRole('heading', { name: 'Harris County' })).toBeVisible()
+})
+
+test('text changes color along with the sky, never ahead of it', async ({ page }) => {
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Switch to day' })
+  await expect(button).toBeVisible()
+  const { early, late } = await button.evaluate(async (b: HTMLElement) => {
+    const link = document.querySelector('header nav a') ?? document.body
+    const color = () => getComputedStyle(link).color
+    b.click()
+    await new Promise((done) => setTimeout(done, 60))
+    const early = color()
+    await new Promise((done) => setTimeout(done, 1300))
+    return { early, late: color() }
+  })
+  expect(late).toBe('rgb(27, 18, 56)')
+  expect(early).not.toBe(late)
+})
+
 test('the theme choice survives a reload', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Switch to day' }).click()
@@ -167,3 +230,26 @@ for (const path of ['/?u=48201', '/districts', '/about'])
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary?.slice(0, 160) ?? ''}`).slice(0, 4).join(' | ')}`)).toEqual([])
     })
+
+test('district fields and scores fit the screen, and chart labels are readable @phone', async ({ page }) => {
+  await page.goto('/districts')
+  await expect(page.getByRole('heading', { name: /plan/ }).first()).toBeVisible()
+  await page.getByLabel('Plan B').selectOption(await page.locator('label:has-text("Plan B") option:enabled').nth(1).getAttribute('value'))
+  await expect(page.getByLabel('Efficiency gap by election')).toBeVisible()
+  const measure = () => page.evaluate(() => {
+    const right = (e: Element | null) => e?.getBoundingClientRect().right ?? NaN
+    const outside = [...document.querySelectorAll('.fields label span')]
+      .filter((span) => !(right(span.querySelector('.v-icon')) <= right(span.querySelector('select')))).length
+    const scroll = document.querySelector('.facts .scroll')
+    const label = document.querySelector<SVGTextElement>('.facts svg[role=group] text')
+    return {
+      outside,
+      spill: scroll ? scroll.scrollWidth - scroll.clientWidth : NaN,
+      size: label ? parseFloat(getComputedStyle(label).fontSize) * (label.getScreenCTM()?.a ?? 0) : 0,
+    }
+  })
+  await expect.poll(async () => (await measure()).size).toBeGreaterThanOrEqual(12)
+  const found = await measure()
+  expect(found.outside).toBe(0)
+  expect(found.spill).toBeLessThanOrEqual(1)
+})

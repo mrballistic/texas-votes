@@ -13,6 +13,9 @@ export type Overlay = Chamber | 'none'
 
 const CHAMBERS: readonly string[] = ['none', 'congress', 'tx-senate', 'tx-house']
 
+/** Texas has 254 counties, numbered with the odd numbers from 48001 to 48507. */
+const isCounty = (id: string): boolean => /^48\d{3}$/.test(id) && Number(id) % 2 === 1 && Number(id) <= 48507
+
 const timelineOf = (e: Election): Timeline =>
   e.type === 'primary' || e.type === 'runoff' ? e.type : 'general'
 
@@ -76,7 +79,7 @@ export const useView = defineStore('view', () => {
 
   const fits = (id: string): boolean =>
     geography.value === 'county'
-      ? /^\d{5}$/.test(id)
+      ? isCounty(id)
       : election.value.vintage !== null && id.startsWith(`${election.value.vintage}:`)
 
   /** Move to an election, keeping as much of the view as it supports. */
@@ -119,7 +122,11 @@ export const useView = defineStore('view', () => {
       else notice.value = COUNTY_ONLY
     }
     if (typeof q.u === 'string' && fits(q.u)) unit.value = q.u
-    else if (q.u !== undefined && geography.value === (q.g ?? 'county')) bad = true
+    else if (q.u !== undefined && geography.value === (q.g ?? 'county')) {
+      const elsewhere = geography.value === 'precinct' && data.vintages.some((v) => String(q.u).startsWith(`${v.id}:`))
+      if (elsewhere) notice.value = LINES_CHANGED
+      else bad = true
+    }
     if (bad) notice.value = BAD_LINK
   }
 
@@ -138,6 +145,11 @@ export const useView = defineStore('view', () => {
     pause()
     geography.value = value
     unit.value = null
+  }
+
+  function setChamber(value: Overlay): void {
+    pause()
+    chamber.value = value
   }
 
   function selectUnit(id: string | null): void {
@@ -191,7 +203,7 @@ export const useView = defineStore('view', () => {
   return {
     manifest, election, contest, geography, unit, chamber, playing, notice,
     timeline, plan, query,
-    open, selectElection, selectContest, setGeography, selectUnit, step,
+    open, selectElection, selectContest, setGeography, setChamber, selectUnit, step,
     hasTimeline, setTimeline, play, pause,
   }
 })

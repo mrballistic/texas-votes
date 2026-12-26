@@ -58,10 +58,11 @@ SHAPES = {d: DistrictShape(0.5, 0.25) for d in range(1, 8)}
 
 
 def votes(rows: dict[int, dict[str, float]]) -> pd.DataFrame:
-    return pd.DataFrame(
+    table = pd.DataFrame(
         [(d, party, n) for d, by_party in rows.items() for party, n in by_party.items()],
         columns=["district", "party", "votes"],
     )
+    return table.assign(candidate=table["party"])
 
 
 def test_plan_metrics() -> None:
@@ -83,6 +84,22 @@ def test_third_party_can_win_a_district() -> None:
     m = plan_contest_metrics("P", "e", "president", votes(rows), SHAPES)
     assert m.districts[6].winner == "IND"
     assert m.p1_seat_share == pytest.approx(6 / 7, abs=1e-4)
+
+
+def test_rival_independents_are_not_one_party() -> None:
+    # Two independents outpoll the Democrat together, but neither does alone.
+    table = pd.concat(
+        [
+            votes({d: {"REP": 40.0, "DEM": 25.0} for d in range(1, 8)}).assign(candidate="x"),
+            votes({d: {"IND": 20.0} for d in range(1, 8)}).assign(candidate="Strayhorn"),
+            votes({d: {"IND": 15.0} for d in range(1, 8)}).assign(candidate="Friedman"),
+        ]
+    )
+    table.loc[table["party"] == "DEM", "candidate"] = "y"
+    m = plan_contest_metrics("P", "e", "governor", table, SHAPES)
+    assert (m.p1, m.p2) == ("REP", "DEM")
+    assert (m.districts[0].p2, m.districts[0].other) == (25, 35)
+    assert m.p1_vote_share == pytest.approx(40 / 65, abs=1e-4)
 
 
 def test_district_with_no_votes_is_listed_without_a_winner() -> None:

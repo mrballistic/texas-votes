@@ -1,12 +1,22 @@
 /* Marfa light, violet sunset. Dusk and day are one place at two hours. */
+/* Registered so they fade with the sky when the theme changes, instead of jumping ahead of it. */
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ink-soft { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --sky-ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel-raised { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --link { syntax: '<color>'; inherits: true; initial-value: #808080; }
 :root {
   --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --arrive: cubic-bezier(0.16, 1, 0.3, 1);
   --sunset: 900ms cubic-bezier(0.45, 0, 0.2, 1);
+  --turn: 240ms linear 230ms; /* text and panels turn over while the sky is halfway */
   --radius: 6px;
   --header: 64px;
   --strip: 116px;
   --panel-width: 380px;
+  transition: --ink var(--turn), --ink-soft var(--turn), --sky-ink var(--turn), --panel var(--turn), --panel-raised var(--turn), --line var(--turn), --link var(--turn);
 }
 [data-theme='dusk'] {
   color-scheme: dark;
