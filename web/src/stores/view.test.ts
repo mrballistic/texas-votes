@@ -61,6 +61,13 @@ describe('moving between elections', () => {
     view.selectElection('2022-11-08_general')
     expect(view.contest.id).toBe('governor')
   })
+  it('returns to the chosen contest after passing an election without it', () => {
+    const view = open()
+    view.selectElection('1993-05-01_special')
+    expect(view.contest.id).toBe('us-senate')
+    view.selectElection('2020-11-03_general')
+    expect(view.contest.id).toBe('president')
+  })
   it('switches to counties before 1996 and says so', () => {
     const view = open({ g: 'precinct' })
     view.selectElection('1992-11-03_general')

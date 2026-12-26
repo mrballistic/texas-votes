@@ -1,0 +1,40 @@
+/* Marfa light, violet sunset. Dusk and day are one place at two hours. */
+:root {
+  --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --sunset: 900ms cubic-bezier(0.45, 0, 0.2, 1);
+  --radius: 6px;
+  --header: 64px;
+  --strip: 116px;
+  --panel-width: 380px;
+}
+[data-theme='dusk'] {
+  color-scheme: dark;
+  --ink: #f4effb;
+  --ink-soft: #c5b9dd;
+  --sky-ink: #fff6ee;
+  --panel: #231a42;
+  --panel-raised: #30255a;
+  --line: #483a70;
+  --go: #ffc65c;
+  --go-ink: #2a1408;
+  --link: #ffd58a;
+  --strip-bg: linear-gradient(90deg, #c98bd0, #ffa585 45%, #ffc65c);
+  --header-bg: linear-gradient(#170f3d, #2f1d66);
+  --alarm: #ff9c93;
+}
+[data-theme='day'] {
+  color-scheme: light;
+  --ink: #22183d;
+  --ink-soft: #5a4d78;
+  --sky-ink: #1b1238;
+  --panel: #fdfbff;
+  --panel-raised: #f1ebf8;
+  --line: #d9d2e6;
+  --go: #ffb648;
+  --go-ink: #2a1405;
+  --link: #5a2a9c;
+  --strip-bg: linear-gradient(90deg, #b9a6ee, #ffb49a 45%, #ffb648);
+  --header-bg: linear-gradient(#8b9ff0, #b3b3f4);
+  --alarm: #a3182f;
+}

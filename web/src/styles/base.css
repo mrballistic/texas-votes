@@ -1,0 +1,33 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-y: auto; scrollbar-color: var(--line) transparent; }
+body {
+  margin: 0;
+  font: 400 1rem/1.5 var(--font);
+  color: var(--ink);
+  background: var(--panel);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: var(--link); text-underline-offset: 0.2em; }
+::selection { background: var(--go); color: var(--go-ink); }
+:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; border-radius: 3px; }
+/* Vuetify draws its own ring around the whole field. */
+.v-field :focus-visible { outline: none; }
+[data-theme='day'] :focus-visible { outline-color: #5a2a9c; }
+.soft { color: var(--ink-soft); }
+.small { font-size: 0.8125rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.v-application { font-family: var(--font); background: transparent; color: var(--ink); }
+.v-application .v-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+@media (pointer: coarse) {
+  button, select { touch-action: manipulation; }
+}

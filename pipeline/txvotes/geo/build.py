@@ -27,7 +27,7 @@ COUNTY_ZOOMS = (4, 10)
 VTD_ZOOMS = (5, 13)
 PLAN_ZOOMS = (4, 12)
 # Meters. Precinct outlines are only drawn when zoomed in.
-COUNTY_TOLERANCE, VTD_TOLERANCE = 250, 15
+COUNTY_TOLERANCE, PLAN_TOLERANCE, VTD_TOLERANCE = 250, 100, 15
 
 
 def geo_all(paths: Paths) -> None:
@@ -70,6 +70,14 @@ def _build_plan(paths: Paths, plan: Plan, land: BaseGeometry) -> None:
     districts = load_plan(paths, plan)
     shown = trim(districts, sea_within(districts, land), voted={plan.id})
     _save(paths, districts, shown, f"plan_{plan.id}", PLAN_ZOOMS)
+    named = shown.assign(
+        unit_id=shown["district"].astype(str),
+        name="District " + shown["district"].astype(str).str.zfill(3),
+    )
+    rows = outlines(named, "unit_id", PLAN_TOLERANCE)
+    for row in rows:
+        row["name"] = f"District {row['id']}"
+    write_json(paths.publish / "geo" / "outlines" / f"plan_{plan.id}.json", {"units": rows})
 
 
 def _save(

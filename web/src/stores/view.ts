@@ -30,6 +30,8 @@ export const useView = defineStore('view', () => {
   const chamber = ref<Overlay>('none')
   const playing = ref(false)
   const notice = ref<string | null>(null)
+  /** The contest the visitor chose, kept while passing elections that lack it. */
+  let chosen = 'president'
   let timer: ReturnType<typeof setInterval> | undefined
 
   const elections = computed(() => manifest.value?.elections ?? [])
@@ -78,7 +80,8 @@ export const useView = defineStore('view', () => {
       : election.value.vintage !== null && id.startsWith(`${election.value.vintage}:`)
 
   /** Move to an election, keeping as much of the view as it supports. */
-  function show(id: string, wanted = contestId.value): void {
+  function show(id: string, wanted = chosen): void {
+    chosen = wanted
     electionId.value = id
     const { contests } = election.value
     contestId.value = (contests.find((c) => c.id === wanted) ?? contests[0])?.id ?? ''
@@ -109,7 +112,7 @@ export const useView = defineStore('view', () => {
     const id = known(q.e, data.elections.map((e) => e.id)) ?? fallback.value.id
     show(id, 'president')
     const wanted = known(q.c, election.value.contests.map((c) => c.id))
-    if (wanted) contestId.value = wanted
+    if (wanted) contestId.value = chosen = wanted
     chamber.value = (known(q.ch, CHAMBERS) ?? 'none') as Overlay
     if (known(q.g, ['county', 'precinct']) === 'precinct') {
       if (contest.value.geographies.includes('precinct')) geography.value = 'precinct'
