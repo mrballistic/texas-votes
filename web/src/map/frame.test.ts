@@ -18,6 +18,10 @@ describe('frame', () => {
     const high = (Math.max(...ys) - Math.min(...ys)) / 590
     expect(Math.max(wide, high)).toBeCloseTo(1, 2)
   })
+  it('still finds a camera when the padding is larger than the view', () => {
+    const camera = frame(box, { ...view, width: 120, height: 80 }, { pitch: 48, bearing: -12 })
+    expect([...camera.center, camera.zoom].every(Number.isFinite)).toBe(true)
+  })
   it('stops at the closest zoom allowed', () => {
     expect(frame([[-97.7, 30.2], [-97.701, 30.201]], view, { pitch: 48, bearing: 0 }, 13).zoom).toBe(13)
   })

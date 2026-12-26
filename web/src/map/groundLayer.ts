@@ -1,5 +1,5 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from 'maplibre-gl'
-import type { Geography, Theme } from '@/lib/types'
+import type { BlockKind, Theme } from '@/lib/types'
 import { mercatorMeter, mercatorX, mercatorY, type OutlineUnit, type Segments, toSegments } from './outlines'
 import { METERS_PER_VOTE, zoomFactor } from './scale'
 import { SUN } from './sun'
@@ -75,7 +75,7 @@ out vec4 color;
 void main() { color = vec4(u_color.rgb * u_color.a, u_color.a); }`
 
 /** Shadows land on these levels, in votes: open ground, then the roofs of low and middling blocks. */
-const ROOFS: Record<Geography, readonly number[]> = { county: [4000, 16000, 45000], precinct: [150, 900] }
+const ROOFS: Record<BlockKind, readonly number[]> = { county: [4000, 16000, 45000], precinct: [150, 900], district: [60_000, 180_000] }
 
 interface Program {
   program: WebGLProgram
@@ -83,7 +83,7 @@ interface Program {
 }
 
 interface Group {
-  geography: Geography
+  geography: BlockKind
   segments: Segments
   votes: Float32Array
   edges: WebGLBuffer
@@ -147,7 +147,7 @@ export class GroundLayer implements CustomLayerInterface {
     return this.groups.has(name)
   }
 
-  setGroup(name: string, geography: Geography, units: readonly OutlineUnit[]): void {
+  setGroup(name: string, geography: BlockKind, units: readonly OutlineUnit[]): void {
     this.removeGroup(name)
     const segments = toSegments(units)
     const votes = new Float32Array(segments.points.length / 4)
@@ -188,7 +188,7 @@ export class GroundLayer implements CustomLayerInterface {
   }
 
   /** Where a point above the ground lands on screen. */
-  project(lon: number, lat: number, votes: number, geography: Geography): ScreenPoint {
+  project(lon: number, lat: number, votes: number, geography: BlockKind): ScreenPoint {
     const m = this.matrix
     if (!this.map || m.length < 16) return { x: 0, y: 0, visible: false }
     const [x, y, z] = [mercatorX(lon), mercatorY(lat), votes * this.scale(geography)]
@@ -313,7 +313,7 @@ export class GroundLayer implements CustomLayerInterface {
     gl.disable(gl.STENCIL_TEST)
   }
 
-  private scale(geography: Geography): number {
+  private scale(geography: BlockKind): number {
     if (!this.map) return 0
     const meters = METERS_PER_VOTE[geography] * zoomFactor(this.map.getZoom()) * this.rise
     return meters * mercatorMeter(this.map.getCenter().lat)

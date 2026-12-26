@@ -5,7 +5,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Protocol } from 'pmtiles'
-import type { Geography, Theme } from '@/lib/types'
+import type { BlockKind, Theme } from '@/lib/types'
 import { type Camera, frame } from './frame'
 import { GroundLayer } from './groundLayer'
 import { createMorph, type Look, type Morph } from './morph'
@@ -30,7 +30,7 @@ const tilesUrl = (tiles: string): string => `pmtiles://${new URL(tiles, location
 /** One set of blocks: counties, or the precincts of one vintage. */
 export interface BlockSet {
   id: string
-  geography: Geography
+  geography: BlockKind
   tiles: string
 }
 
@@ -38,6 +38,8 @@ export interface MapEvents {
   hover: (id: string | null, x: number, y: number) => void
   select: (id: string | null) => void
   camera: (camera: { pitch: number; zoom: number; home: number }) => void
+  /** The visitor moved this map. */
+  moved: (camera: Camera) => void
   draw: () => void
   error: (message: string) => void
 }
@@ -61,6 +63,7 @@ export class BlockMapController {
   private flat = false
   private lift: number | undefined
   private touching = false
+  private following = false
   /** True once the visitor has moved the map; until then it stays framed as the window changes. */
   private moved = false
 
@@ -94,7 +97,10 @@ export class BlockMapController {
     this.ground.onDraw = events.draw
     this.ground.votesOf = (id) => this.look(id)?.h ?? 0
     this.map.on('error', ({ error }) => { events.error(error.message) })
-    this.map.on('move', () => { this.reportCamera() })
+    this.map.on('move', () => {
+      this.reportCamera()
+      if (this.moved && !this.following) events.moved(this.camera())
+    })
     // A tap also sends mouse events; only a real pointer that can hover gets a tooltip.
     this.map.getCanvas().addEventListener('pointerdown', (e) => {
       this.touching = e.pointerType === 'touch'
@@ -159,6 +165,19 @@ export class BlockMapController {
     tick()
   }
 
+  camera(): Camera {
+    const { lng, lat } = this.map.getCenter()
+    return { center: [lng, lat], zoom: this.map.getZoom(), pitch: this.map.getPitch(), bearing: this.map.getBearing() }
+  }
+
+  /** Match another map's camera without echoing it back. */
+  follow(camera: Camera): void {
+    this.moved = true
+    this.following = true
+    this.map.jumpTo(camera)
+    this.following = false
+  }
+
   setSelected(id: string | null): void {
     this.ground.selected = id
     this.map.triggerRepaint()
@@ -170,8 +189,8 @@ export class BlockMapController {
   }
 
   reset(): void {
-    this.fly(CORNERS)
     this.moved = false
+    this.fly(CORNERS)
   }
 
   /** Fly to a place. MapLibre jumps instead when the visitor prefers reduced motion. */
@@ -206,7 +225,7 @@ export class BlockMapController {
     this.map.panBy([x, y], { duration: 200 })
   }
 
-  setOutlines(name: string, geography: Geography, units: readonly OutlineUnit[]): void {
+  setOutlines(name: string, geography: BlockKind, units: readonly OutlineUnit[]): void {
     this.ground.setGroup(name, geography, units)
     this.ground.refresh()
   }
@@ -225,7 +244,7 @@ export class BlockMapController {
     this.map.addSource(id, {
       type: 'vector',
       url: tilesUrl(tiles),
-      promoteId: geography === 'county' ? 'county_id' : 'unit_id',
+      promoteId: { county: 'county_id', precinct: 'unit_id', district: 'district' }[geography],
     })
     const channel = (name: string): ['coalesce', ['feature-state', string], number] => [
       'coalesce', ['feature-state', name], 0,
@@ -261,7 +280,7 @@ export class BlockMapController {
     const { rise } = this.ground
     for (const layer of this.map.getStyle().layers) {
       if (layer.type !== 'fill-extrusion') continue
-      const { geography } = layer.metadata as { geography: Geography }
+      const { geography } = layer.metadata as { geography: BlockKind }
       this.map.setPaintProperty(
         layer.id, 'fill-extrusion-height',
         rise === 0 ? 0 : heightExpression(geography, rise),

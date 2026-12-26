@@ -34,7 +34,7 @@ const links = [
 
 <style scoped>
 .bar {
-  position: relative; z-index: 5; height: var(--header); padding: 0 28px;
+  position: relative; z-index: 5; height: var(--header); flex: none; padding: 0 28px;
   display: flex; align-items: center; gap: 28px; color: var(--sky-ink);
 }
 .name { font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.01em; white-space: nowrap; }

@@ -3,7 +3,7 @@ import vue from 'eslint-plugin-vue'
 import ts from 'typescript-eslint'
 
 export default ts.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'public', 'scripts'] },
+  { ignores: ['dist', 'dist-e2e', 'coverage', 'playwright-report', 'test-results', 'public', 'scripts'] },
   js.configs.recommended,
   ...ts.configs.strictTypeChecked,
   ...vue.configs['flat/recommended'],
@@ -25,6 +25,11 @@ export default ts.config(
       'vue/html-self-closing': ['error', { html: { void: 'always' } }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
+  },
+  {
+    // vue-tsc checks these; ESLint cannot see the types of imported components.
+    files: ['**/*.vue'],
+    rules: { '@typescript-eslint/no-unsafe-call': 'off', '@typescript-eslint/no-unsafe-return': 'off' },
   },
   { files: ['eslint.config.js'], ...ts.configs.disableTypeChecked },
 )

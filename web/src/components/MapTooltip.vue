@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { formatPercent, formatVotes } from '@/lib/format'
 import { inkOf } from '@/lib/looks'
 import { bars } from '@/lib/rows'
 import type { ContestResult, Theme } from '@/lib/types'
 
 const props = defineProps<{ result: ContestResult; unit: string; name: string; x: number; y: number; theme: Theme }>()
+const box = useTemplateRef<HTMLDivElement>('box')
 const all = computed(() => bars(props.result, props.unit))
 const top = computed(() => all.value.filter((b) => b.index !== null).slice(0, 3))
 const total = computed(() => all.value.reduce((sum, b) => sum + b.votes, 0))
-const flip = computed(() => ({ left: props.x > window.innerWidth * 0.55, up: props.y > window.innerHeight * 0.5 }))
+const flip = computed(() => {
+  const room = box.value?.parentElement
+  return { left: props.x > (room?.clientWidth ?? 1200) * 0.55, up: props.y > (room?.clientHeight ?? 700) * 0.5 }
+})
 const style = computed(() => ({
   transform: `translate(${props.x + (flip.value.left ? -16 : 16)}px, ${props.y + (flip.value.up ? -14 : 18)}px) ` +
     `translate(${flip.value.left ? '-100%' : '0'}, ${flip.value.up ? '-100%' : '0'})`,
@@ -17,7 +21,7 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <div class="tip" :style="style" aria-hidden="true">
+  <div ref="box" class="tip" :style="style" aria-hidden="true">
     <p class="name">{{ name }}</p>
     <ul v-if="top.length">
       <li v-for="bar in top" :key="bar.name">

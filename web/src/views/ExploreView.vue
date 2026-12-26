@@ -16,6 +16,7 @@ import { useAtlasTheme } from '@/composables/useTheme'
 import { blocksFor } from '@/lib/blocks'
 import { data } from '@/lib/data'
 import { formatDate, formatPercent, formatVotes } from '@/lib/format'
+import { cityLabels, districtLabels } from '@/lib/labels'
 import { looksOf, place } from '@/lib/looks'
 import { bars } from '@/lib/rows'
 import type { OutlineUnit } from '@/map/outlines'
@@ -72,6 +73,9 @@ function onLost(): void {
   else noMap.value = true
 }
 
+const labels = computed(() => [
+  ...cityLabels(places.value.value ?? []), ...districtLabels(districts.value.value?.units ?? []),
+])
 const NONE: readonly OutlineUnit[] = []
 const roomy = useMedia('(min-width: 1280px)')
 const phone = useMedia('(max-width: 699px)')
@@ -91,6 +95,9 @@ function describe(id: string): string {
   if (!total) return `${placeName(id)}. No votes for this contest.`
   return `${placeName(id)}. ${list.slice(0, 3).map((b) => `${b.name} ${formatPercent(b.share)}`).join(', ')}. ${formatVotes(total)} votes.`
 }
+watch(() => (ready.value ? `${view.contest.name}, ${view.election.date.slice(0, 4)}` : null), (title) => {
+  if (title && route.name === 'explore') document.title = `${title} | Texas Votes Atlas`
+}, { immediate: true })
 const snack = computed({
   get: () => view.notice !== null,
   set: (open) => { if (!open) view.notice = null },
@@ -110,7 +117,7 @@ const snack = computed({
         <div class="sight">
           <BlockMap
             v-if="blocks && !noMap" ref="map" :key="losses" :blocks="blocks" :looks="looks" :theme="theme" :flat="flat"
-            :selected="view.unit" :counties="counties.value.value?.units ?? []" :places="places.value.value ?? []"
+            :selected="view.unit" :counties="counties.value.value?.units ?? []" :labels="labels"
             :districts="districts.value.value?.units ?? NONE" :padding="padding" :describe="describe"
             @select="view.selectUnit" @camera="camera = $event" @failed="noMap = true" @lost="onLost"
             @hover="(id, x, y) => (tip = id ? { id, x, y } : null)"

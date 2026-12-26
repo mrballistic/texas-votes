@@ -35,7 +35,9 @@ export function onScreen([lon, lat]: [number, number], camera: Camera, { width, 
 /** The camera that fills the padded view with `points`, tilt included. MapLibre's own fit ignores tilt. */
 export function frame(points: readonly [number, number][], view: Viewport, angle: Angle, maxZoom = 22): Camera {
   const { width, height, padding } = view
-  const room = [width - padding.left - padding.right, height - padding.top - padding.bottom] as const
+  const room = [
+    Math.max(40, width - padding.left - padding.right), Math.max(40, height - padding.top - padding.bottom),
+  ] as const
   const target = [padding.left + room[0] / 2, padding.top + room[1] / 2] as const
   const lons = points.map(([lon]) => lon)
   const lats = points.map(([, lat]) => lat)

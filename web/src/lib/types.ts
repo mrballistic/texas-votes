@@ -4,6 +4,8 @@ export type PartyCode =
   | 'SRD' | 'AIP' | 'LIB' | 'GRN' | 'IND' | 'WRI' | 'OTH'
 export type Chamber = 'congress' | 'tx-senate' | 'tx-house'
 export type Geography = 'county' | 'precinct'
+/** What a block on the map stands for. */
+export type BlockKind = Geography | 'district'
 export type ElectionType = 'general' | 'special' | 'special-runoff' | 'primary' | 'runoff'
 export type IndexOffice = 'president' | 'governor' | 'us-senate'
 export type Theme = 'dusk' | 'day'

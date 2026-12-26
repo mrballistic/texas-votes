@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useMedia'
 import { data } from '@/lib/data'
-import type { Geography, Place, Theme } from '@/lib/types'
+import { type MapLabel, unitAt } from '@/lib/labels'
+import type { BlockKind, Theme } from '@/lib/types'
 import type { BlockMapController, BlockSet, Padding } from '@/map/controller'
+import type { Camera } from '@/map/frame'
 import type { Look } from '@/map/morph'
 import type { OutlineUnit } from '@/map/outlines'
 
@@ -14,15 +16,20 @@ const props = defineProps<{
   flat: boolean
   selected: string | null
   counties: readonly OutlineUnit[]
-  places: readonly Place[]
+  /** Outlines of the blocks themselves, when they are districts. */
+  districtUnits?: readonly OutlineUnit[]
+  labels: readonly MapLabel[]
   districts: readonly OutlineUnit[]
   padding: Padding
   describe: (id: string) => string
+  /** On a page that scrolls, the wheel moves the page until the visitor clicks the map. */
+  pageScrolls?: boolean
 }>()
 const emit = defineEmits<{
   select: [id: string | null]
   hover: [id: string | null, x: number, y: number]
   camera: [camera: { tilt: number; away: number }]
+  moved: [camera: Camera]
   /** The map could not start. */
   failed: []
   /** The browser took the graphics context back. */
@@ -34,7 +41,7 @@ const DETAIL_ZOOM = 8.2
 const MOST_COUNTIES = 14
 
 const box = useTemplateRef<HTMLDivElement>('box')
-const labels = useTemplateRef<HTMLDivElement>('labels')
+const labelBox = useTemplateRef<HTMLDivElement>('labels')
 const controller = shallowRef<BlockMapController | null>(null)
 const reduced = useReducedMotion()
 const spoken = ref('')
@@ -54,16 +61,22 @@ onMounted(async () => {
           const away = Math.min(1, Math.max(0, (zoom - home - 0.5) / 0.9))
           emit('camera', { tilt: Math.min(1, pitch / 48), away })
         },
+        moved: (camera) => { emit('moved', camera) },
         draw: placeLabels,
         error: (message) => { console.warn('Map:', message) },
       },
       { theme: props.theme, padding: props.padding, reduced: () => reduced.value },
     )
     controller.value = map
+    if (props.pageScrolls) {
+      map.map.scrollZoom.disable()
+      box.value.addEventListener('pointerdown', () => { map.map.scrollZoom.enable() })
+      box.value.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') map.map.scrollZoom.disable() })
+    }
     map.map.on('moveend', () => { void loadDetail() })
     map.map.getCanvas().addEventListener('webglcontextlost', () => { emit('lost') })
     if (import.meta.env.DEV || import.meta.env.VITE_EXPOSE_MAP) Object.assign(window, { atlas: map })
-    map.setOutlines('counties', 'county', outlinesFor(props.blocks.geography))
+    map.setOutlines('whole', props.blocks.geography, outlinesFor(props.blocks.geography))
     map.setSelected(props.selected)
     if (props.looks) void map.show(props.blocks, props.looks)
     map.setDistricts(props.districts)
@@ -75,20 +88,20 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => { controller.value?.dispose() })
 
-const outlinesFor = (geography: Geography): readonly OutlineUnit[] =>
-  geography === 'county' ? props.counties : []
+const outlinesFor = (geography: BlockKind): readonly OutlineUnit[] =>
+  geography === 'county' ? props.counties : geography === 'district' ? (props.districtUnits ?? []) : []
 
 watch(() => [props.looks, props.blocks] as const, ([looks, blocks], [, before]) => {
   if (blocks.id !== before.id) {
     for (const key of loaded.keys()) controller.value?.setOutlines(key, 'precinct', [])
     loaded.clear()
-    controller.value?.setOutlines('counties', 'county', outlinesFor(blocks.geography))
+    controller.value?.setOutlines('whole', blocks.geography, outlinesFor(blocks.geography))
     void loadDetail()
   }
   if (looks) void controller.value?.show(blocks, looks)
 })
-watch(() => props.counties, () => {
-  controller.value?.setOutlines('counties', 'county', outlinesFor(props.blocks.geography))
+watch(() => [props.counties, props.districtUnits], () => {
+  controller.value?.setOutlines('whole', props.blocks.geography, outlinesFor(props.blocks.geography))
 })
 watch(() => props.theme, (theme) => controller.value?.setTheme(theme))
 watch(() => props.flat, (flat) => controller.value?.setFlat(flat))
@@ -129,45 +142,33 @@ async function loadDetail(): Promise<void> {
   }))
 }
 
-/** Keep each city's name on top of its block, hiding names that would overlap. */
+/** Keep each name on top of its block, hiding names that would overlap. */
 function placeLabels(): void {
   const map = controller.value
-  if (!map || !labels.value) return
+  if (!map || !labelBox.value) return
   const taken: [number, number, number][] = []
   const zoom = map.map.getZoom()
-  const count = zoom < 5.6 ? 7 : zoom < 7 ? 14 : props.places.length
-  Array.from(labels.value.children).forEach((node, i) => {
-    const place = props.places[i]
-    if (!place || !(node instanceof HTMLElement)) return
-    const county = props.counties.find((c) => c.id === cityCounty(place))
-    const votes = props.blocks.geography === 'county' && county ? (map.look(county.id)?.h ?? 0) : 0
-    const { x, y, visible } = map.ground.project(place.lon, place.lat, votes, props.blocks.geography)
-    const width = place.name.length * 7.5 + 14
+  const { geography } = props.blocks
+  Array.from(labelBox.value.children).forEach((node, i) => {
+    const label = props.labels[i]
+    if (!label || !(node instanceof HTMLElement)) return
+    const under = beneath.value[i]
+    const votes = under ? (map.look(under)?.h ?? 0) : 0
+    const { x, y, visible } = map.ground.project(label.lon, label.lat, votes, geography)
+    const width = label.name.length * 7.5 + 14
     const left = Math.max(x, width / 2 + 4)
     const clear = taken.every(([tx, ty, tw]) => Math.abs(tx - left) > (tw + width) / 2 || Math.abs(ty - y) > 22)
-    const show = visible && i < count && clear
+    const show = visible && zoom >= label.from && clear
     if (show) taken.push([left, y, width])
     node.style.opacity = show ? '1' : '0'
-    node.style.transform = `translate(${left}px, ${y}px) translate(-50%, -160%)`
+    node.style.transform = `translate(${left}px, ${y}px) translate(-50%, ${geography === 'district' ? '-50%' : '-160%'})`
   })
 }
-
-const countyOf = new Map<string, string>()
-function cityCounty(place: Place): string {
-  const known = countyOf.get(place.name)
-  if (known) return known
-  const found = props.counties.find((c) => c.rings.some((ring) => inside(ring, place.lon, place.lat)))
-  if (found) countyOf.set(place.name, found.id)
-  return found?.id ?? ''
-}
-function inside(ring: readonly number[], x: number, y: number): boolean {
-  let hit = false
-  for (let i = 0; i + 3 < ring.length; i += 2) {
-    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = ring.slice(i, i + 4)
-    if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) hit = !hit
-  }
-  return hit
-}
+/** The block each label stands on. */
+const beneath = computed(() => {
+  const units = outlinesFor(props.blocks.geography)
+  return props.labels.map((l) => unitAt(units, l.lon, l.lat))
+})
 
 function onKey(event: KeyboardEvent): void {
   const map = controller.value
@@ -195,7 +196,7 @@ function onKey(event: KeyboardEvent): void {
 function inView(): OutlineUnit[] {
   const map = controller.value
   if (!map) return []
-  const units = props.blocks.geography === 'county' ? props.counties : [...loaded.values()].flat()
+  const units = props.blocks.geography !== 'precinct' ? outlinesFor(props.blocks.geography) : [...loaded.values()].flat()
   return units.filter(({ id, center: [lon, lat] }) =>
     map.ground.project(lon, lat, map.look(id)?.h ?? 0, props.blocks.geography).visible)
 }
@@ -216,11 +217,12 @@ function focusUnit(by: 1 | -1): void {
 }
 
 function zoomTo(id: string): void {
-  const unit = [...props.counties, ...[...loaded.values()].flat()].find((u) => u.id === id)
+  const unit = [...outlinesFor(props.blocks.geography), ...[...loaded.values()].flat()].find((u) => u.id === id)
   if (unit) controller.value?.fit(unit.bbox)
 }
 defineExpose({
   zoomTo,
+  follow: (camera: Camera) => controller.value?.follow(camera),
   reset: () => controller.value?.reset(),
   zoomBy: (steps: number) => controller.value?.zoomBy(steps),
 })
@@ -234,14 +236,16 @@ defineExpose({
       @keydown="onKey"
     />
     <div ref="labels" class="labels" aria-hidden="true">
-      <span v-for="place in places" :key="place.name">{{ place.name }}</span>
+      <span v-for="label in labels" :key="label.name">{{ label.name }}</span>
     </div>
     <p class="sr-only" aria-live="polite">{{ spoken }}</p>
   </div>
 </template>
 
 <style scoped>
-.map, .canvas { position: absolute; inset: 0; }
+.map { position: absolute; inset: 0; }
+/* Two classes, because MapLibre’s stylesheet loads later and sets its own position. */
+.map .canvas { position: absolute; inset: 0; }
 .canvas { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .canvas:focus-visible { outline-offset: -4px; }
 .canvas :deep(canvas:focus-visible) { outline: none; }

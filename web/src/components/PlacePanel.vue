@@ -3,7 +3,7 @@ import { mdiClose, mdiMagnifyPlusOutline } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useAsync } from '@/composables/useAsync'
 import { data } from '@/lib/data'
-import { formatPercent, formatVotes } from '@/lib/format'
+import { formatDate, formatPercent, formatVotes } from '@/lib/format'
 import { trend } from '@/lib/rows'
 import type { ContestResult, IndexOffice, Theme } from '@/lib/types'
 import { useView } from '@/stores/view'
@@ -97,6 +97,10 @@ function showElection(id: string): void {
     <footer class="small soft">
       <p v-if="view.geography === 'precinct'">Votes from each election are shown on later precinct lines, so older figures are estimates.</p>
       <p>Source: {{ sources }}.</p>
+      <p>
+        Unofficial. For official results, see the Texas Secretary of State.
+        <template v-if="view.manifest">Data built {{ formatDate(view.manifest.build_date.slice(0, 10)) }}.</template>
+      </p>
     </footer>
   </section>
 </template>

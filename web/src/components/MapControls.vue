@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mdiChevronDown, mdiFitToScreenOutline, mdiMinus, mdiPlus, mdiTable } from '@mdi/js'
 import { computed } from 'vue'
+import { planLabel } from '@/lib/districts'
 import type { Geography } from '@/lib/types'
 import { type Overlay, useView } from '@/stores/view'
 
@@ -42,7 +43,8 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
       </select>
       <v-icon :icon="mdiChevronDown" size="20" />
     </label>
-    <p v-if="noShapes" class="small">No district map is on file for this year.</p>
+    <p v-if="noShapes" class="small plan">No digital boundaries for this plan.</p>
+    <p v-else-if="view.plan" class="small plan">{{ planLabel(view.plan) }}</p>
     <div class="row tools">
       <button type="button" aria-label="Zoom in" title="Zoom in" @click="emit('zoom', 1)"><v-icon :icon="mdiPlus" /></button>
       <button type="button" aria-label="Zoom out" title="Zoom out" @click="emit('zoom', -1)"><v-icon :icon="mdiMinus" /></button>
@@ -67,6 +69,7 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
 .controls button:disabled { color: var(--ink-soft); cursor: not-allowed; background: none; text-decoration: line-through; }
 .lines { position: relative; }
 .lines .v-icon { position: absolute; right: 10px; top: 12px; pointer-events: none; }
+.plan { padding: 3px 10px; border-radius: 4px; background: var(--panel); }
 select {
   font: inherit; font-size: 0.875rem; font-weight: 600; color: inherit; background: var(--panel);
   appearance: none; border: 0; border-radius: var(--radius); min-height: 44px; padding: 0 38px 0 14px; cursor: pointer;

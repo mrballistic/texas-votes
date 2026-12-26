@@ -1,4 +1,3 @@
-import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { effectScope, ref } from 'vue'
 import { useAsync } from './useAsync'
@@ -9,6 +8,8 @@ function deferred<T>() {
   const promise = new Promise<T>((a, b) => { resolve = a; reject = b })
   return { promise, resolve, reject }
 }
+
+const flushPromises = (): Promise<void> => new Promise((done) => { setTimeout(done) })
 
 describe('useAsync', () => {
   it('ignores an old answer that arrives late', async () => {

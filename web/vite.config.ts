@@ -61,8 +61,9 @@ export default defineConfig({
     setupFiles: ['src/test-setup.ts'],
     server: { deps: { inline: ['vuetify'] } },
     coverage: {
-      include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/main.ts', 'src/**/*.test.ts', 'src/test-*.ts', 'src/**/*.d.ts'],
+      // Logic only. Screens and the WebGL map run in the browser tests under e2e/.
+      include: ['src/{lib,stores,map}/**/*.ts', 'src/composables/useAsync.ts'],
+      exclude: ['src/**/*.test.ts', 'src/lib/data.ts', 'src/map/{controller,groundLayer}.ts'],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },
   },
