@@ -2,7 +2,10 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import geopandas as gpd
+import pandas as pd
+from shapely.geometry.base import BaseGeometry
 
+from txvotes.geo.coast import load_land, sea_within, trim
 from txvotes.geo.layers import (
     BASE_VINTAGE,
     VINTAGES,
@@ -13,6 +16,7 @@ from txvotes.geo.layers import (
     representable_plans,
 )
 from txvotes.geo.lineage import build_lineage
+from txvotes.geo.outlines import outlines
 from txvotes.geo.tiles import write_tiles
 from txvotes.jsonfile import write_json
 from txvotes.lookups import load_yaml
@@ -22,6 +26,8 @@ from txvotes.plans import Plan, load_plans
 COUNTY_ZOOMS = (4, 10)
 VTD_ZOOMS = (5, 13)
 PLAN_ZOOMS = (4, 12)
+# Meters. Precinct outlines are only drawn when zoomed in.
+COUNTY_TOLERANCE, VTD_TOLERANCE = 250, 15
 
 
 def geo_all(paths: Paths) -> None:
@@ -29,9 +35,10 @@ def geo_all(paths: Paths) -> None:
     folder = paths.build / "geo"
     folder.mkdir(parents=True, exist_ok=True)
     plans = representable_plans(load_plans())
+    land = load_land(paths)
     with ProcessPoolExecutor(max_workers=4) as pool:
-        jobs = [pool.submit(_build_vtds, paths, vintage) for vintage in VINTAGES]
-        jobs += [pool.submit(_build_plan, paths, plan) for plan in plans]
+        jobs = [pool.submit(_build_vtds, paths, vintage, land) for vintage in VINTAGES]
+        jobs += [pool.submit(_build_plan, paths, plan, land) for plan in plans]
         for job in jobs:
             job.result()
 
@@ -42,18 +49,37 @@ def geo_all(paths: Paths) -> None:
     write_json(paths.publish / "geo" / "places.json", places)
 
 
-def _build_vtds(paths: Paths, vintage: str) -> None:
+def _build_vtds(paths: Paths, vintage: str, land: BaseGeometry) -> None:
     vtds = load_vtds(paths, vintage)
-    _save(paths, vtds, vintage, VTD_ZOOMS)
+    sea = sea_within(vtds, land)
+    results = pd.read_parquet(paths.build / "results.parquet", columns=["unit_id"])
+    shown = trim(vtds, sea, voted=set(results["unit_id"]))
+    _save(paths, vtds, shown, vintage, VTD_ZOOMS)
+    for county, rows in shown.groupby("county_id"):
+        data = {"units": outlines(rows, "unit_id", VTD_TOLERANCE)}
+        write_json(paths.publish / "geo" / "outlines" / vintage / f"{county}.json", data)
     if vintage == BASE_VINTAGE:
-        _save(paths, merge_counties(vtds), "counties", COUNTY_ZOOMS)
+        counties = merge_counties(vtds)
+        shown = trim(counties, sea, voted=set(counties["county_id"]))
+        _save(paths, counties, shown, "counties", COUNTY_ZOOMS)
+        data = {"units": outlines(shown, "county_id", COUNTY_TOLERANCE)}
+        write_json(paths.publish / "geo" / "outlines" / "counties.json", data)
 
 
-def _build_plan(paths: Paths, plan: Plan) -> None:
-    _save(paths, load_plan(paths, plan), f"plan_{plan.id}", PLAN_ZOOMS)
+def _build_plan(paths: Paths, plan: Plan, land: BaseGeometry) -> None:
+    districts = load_plan(paths, plan)
+    shown = trim(districts, sea_within(districts, land), voted={plan.id})
+    _save(paths, districts, shown, f"plan_{plan.id}", PLAN_ZOOMS)
 
 
-def _save(paths: Paths, gdf: gpd.GeoDataFrame, name: str, zooms: tuple[int, int]) -> None:
-    gdf.to_parquet(paths.build / "geo" / f"{name}.parquet", index=False)
+def _save(
+    paths: Paths,
+    full: gpd.GeoDataFrame,
+    shown: gpd.GeoDataFrame,
+    name: str,
+    zooms: tuple[int, int],
+) -> None:
+    """Later stages measure the full shapes; the map draws the ones trimmed to the shore."""
+    full.to_parquet(paths.build / "geo" / f"{name}.parquet", index=False)
     target: Path = paths.publish / "geo" / f"{name}.pmtiles"
-    write_tiles(gdf, target, *zooms)
+    write_tiles(shown, target, *zooms)

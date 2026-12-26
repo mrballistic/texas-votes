@@ -42,7 +42,13 @@ def test_every_file_named_in_the_manifest_exists(first: Paths) -> None:
         for g in c["geographies"]
     ]
     names += [f"metrics/{p['id']}/index.json" for p in manifest["plans"]]
-    names += ["geo/counties.pmtiles", "geo/places.json", "coverage.json", "reconciliation.json"]
+    names += [
+        "geo/counties.pmtiles",
+        "geo/places.json",
+        "geo/outlines/counties.json",
+        "coverage.json",
+        "reconciliation.json",
+    ]
     assert [n for n in names if not (first.publish / n).exists()] == []
 
 

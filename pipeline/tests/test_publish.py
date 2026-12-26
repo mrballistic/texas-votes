@@ -97,7 +97,16 @@ def test_manifest(paths: Paths) -> None:
     assert plans["PLANC235"]["elections"] == [G2012.id]
     assert plans["PLANC235"]["pmtiles"] == "geo/plan_PLANC235.pmtiles"
     assert (plans["PLANS567"]["has_geometry"], plans["PLANS567"]["pmtiles"]) == (False, None)
-    assert {s["id"] for s in data["sources"]} == {"S1", "S2", "S7", "S9", "S10", "GAZ", "FEC"}
+    assert {s["id"] for s in data["sources"]} == {
+        "S1",
+        "S2",
+        "S7",
+        "S9",
+        "S10",
+        "GAZ",
+        "COAST",
+        "FEC",
+    }
 
 
 def test_legislative_contests_are_not_published(tmp_path: Path) -> None:

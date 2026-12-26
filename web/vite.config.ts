@@ -1,14 +1,12 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
-import { join, normalize } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import type { Connect, Plugin } from 'vite'
 import vuetify from 'vite-plugin-vuetify'
 import { defineConfig } from 'vitest/config'
 
-const dataDir = fileURLToPath(
-  new URL(process.env.VITE_DATA_DIR ?? '../data/publish', import.meta.url),
-)
+const dataDir = resolve(import.meta.dirname, process.env.VITE_DATA_DIR ?? '../data/publish')
 
 /** Serve the published data at /data/ in dev and preview, with the byte ranges PMTiles needs. */
 function publishedData(): Plugin {
@@ -18,8 +16,8 @@ function publishedData(): Plugin {
       next()
       return
     }
-    const file = normalize(join(dataDir, path.slice('/data/'.length)))
-    if (!file.startsWith(dataDir) || !existsSync(file) || !statSync(file).isFile()) {
+    const file = resolve(dataDir, path.slice('/data/'.length))
+    if (!file.startsWith(dataDir + sep) || !existsSync(file) || !statSync(file).isFile()) {
       res.statusCode = 404
       res.end()
       return

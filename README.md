@@ -37,7 +37,7 @@ own exit code:
 | Texas Legislative Council | Precinct returns from 1996, precinct shapes, district plans from 2012 |
 | Texas Secretary of State | County returns from 1992 to 2010, official totals to 2018 |
 | UCLA congressional district shapefiles (Lewis, DeVine, Pitcher and Martis) | Congressional plans used from 1992 to 2010 |
-| US Census Bureau Gazetteer | City names and locations |
+| US Census Bureau | City names and locations, Gulf shoreline |
 | Federal Election Commission | Official totals for 2020 and 2024 |
 
 ## Know before you cite

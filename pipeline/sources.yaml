@@ -23,4 +23,5 @@ urls:
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts108.zip, file: districts108.zip}
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts109.zip, file: districts109.zip}
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts110.zip, file: districts110.zip}
+  - {source_id: COAST, url: https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_state_500k.zip, file: states.zip}
   - {source_id: GAZ, url: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_place_48.txt, file: places.txt}
