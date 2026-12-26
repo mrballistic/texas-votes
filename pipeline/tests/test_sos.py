@@ -72,6 +72,15 @@ def test_name_split_over_two_rows_is_joined() -> None:
     assert race.statewide == {"George W. Bush": 5}
 
 
+def test_single_county_race_has_no_total_row() -> None:
+    assert read_sos_race(page(tr("HARRIS", 5)), E1998, []).statewide == {"George W. Bush": 5}
+
+
+def test_missing_total_row_with_two_counties_exit_4() -> None:
+    with pytest.raises(StageError, match="no state total"):
+        read_sos_race(page(tr("HARRIS", 5) + tr("BEE", 5)), E1998, [])
+
+
 def test_unknown_county_exit_4() -> None:
     with pytest.raises(StageError, match=r"ATLANTIS.*1998") as error:
         read_sos_race(page(tr("ALL COUNTIES", 5) + tr("ATLANTIS", 5)), E1998, [])

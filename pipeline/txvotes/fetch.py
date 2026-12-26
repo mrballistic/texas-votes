@@ -76,7 +76,7 @@ def is_race_list(content: bytes) -> bool:
 
 
 def is_race_page(content: bytes) -> bool:
-    return b"ALL COUNTIES" in content
+    return b"<TH>County</TH>" in content and b"<TD" in content
 
 
 def is_place_table(content: bytes) -> bool:

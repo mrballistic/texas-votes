@@ -1,0 +1,145 @@
+import pandas as pd
+
+from txvotes.elections import Election
+from txvotes.models import RESULT_COLUMNS
+from txvotes.normalize.combine import combine
+from txvotes.normalize.sos import SosRace
+
+G2004 = Election("2004-11-02", "general")
+G2010 = Election("2010-11-02", "general")
+G2012 = Election("2012-11-06", "general")
+
+Row = tuple[str, str, str, int]  # unit, candidate, party, votes
+
+
+def frame(election: Election, contest: str, source: str, rows: list[Row]) -> pd.DataFrame:
+    precinct = source == "S1"
+    records = [
+        {
+            "election_id": election.id,
+            "election_date": election.date,
+            "election_type": election.type,
+            "primary_party": election.primary_party,
+            "contest_id": contest,
+            "office": contest.rstrip("-0123456789"),
+            "district": None,
+            "geography": "precinct" if precinct else "county",
+            "county_id": unit[:5],
+            "unit_id": f"v:{unit}" if precinct else unit,
+            "vintage": "v" if precinct else None,
+            "candidate": name,
+            "party": party,
+            "votes": votes,
+            "source_id": source,
+        }
+        for unit, name, party, votes in rows
+    ]
+    return pd.DataFrame(records, columns=RESULT_COLUMNS).astype({"district": "Int64"})
+
+
+def race(election: Election, contest: str, rows: list[Row]) -> SosRace:
+    df = frame(election, contest, "S7", rows)
+    return SosRace(df, df.groupby("candidate", sort=False)["votes"].sum().to_dict())
+
+
+def candidates(df: pd.DataFrame, geography: str) -> set[tuple[str, str]]:
+    df = df[df["geography"] == geography]
+    return set(zip(df["candidate"], df["party"], strict=True))
+
+
+def test_county_rows_come_from_state_through_2010() -> None:
+    precinct = frame(G2010, "governor", "S1", [("48001-1", "Perry", "REP", 90)])
+    result = combine(precinct, [race(G2010, "governor", [("48001", "Rick Perry", "REP", 100)])])
+    county = result.results[result.results["geography"] == "county"]
+    assert list(zip(county["votes"], county["source_id"], strict=True)) == [(100, "S7")]
+
+
+def test_county_rows_are_precinct_sums_from_2012() -> None:
+    rows = [("48001-1", "Cruz", "REP", 4), ("48001-2", "Cruz", "REP", 5)]
+    precinct = frame(G2012, "us-senate", "S1", rows)
+    result = combine(precinct, [race(G2012, "us-senate", [("48001", "Ted Cruz", "REP", 10)])])
+    county = result.results[result.results["geography"] == "county"]
+    assert county[["unit_id", "candidate", "votes", "source_id"]].to_numpy().tolist() == [
+        ["48001", "Ted Cruz", 9, "S1"]
+    ]
+    assert county["vintage"].isna().all()
+
+
+def test_omitted_votes() -> None:
+    precinct = frame(G2010, "governor", "S1", [("48001-1", "Perry", "REP", 94)])
+    state = race(
+        G2010, "governor", [("48001", "Rick Perry", "REP", 94), ("48001", "Al Doe", "LIB", 6)]
+    )
+    omitted = combine(precinct, [state]).omitted
+    assert omitted.to_dict("records") == [
+        {"election_id": G2010.id, "contest_id": "governor", "omitted_votes": 6}
+    ]
+
+
+def test_omitted_votes_are_never_negative() -> None:
+    precinct = frame(G2010, "governor", "S1", [("48001-1", "Perry", "REP", 101)])
+    result = combine(precinct, [race(G2010, "governor", [("48001", "Rick Perry", "REP", 100)])])
+    assert list(result.omitted["omitted_votes"]) == [0]
+
+
+def test_full_names_replace_surnames() -> None:
+    rows = [("48001-1", "Bush", "REP", 1), ("48001-1", "LaRouche", "WRI", 1)]
+    precinct = frame(G2004, "president", "S1", rows)
+    state_rows = [("48001", "George W. Bush", "REP", 1), ("48001", "L. LaRouche, Jr.", "WRI", 1)]
+    results = combine(precinct, [race(G2004, "president", state_rows)]).results
+    assert candidates(results, "precinct") == {
+        ("George W. Bush", "REP"),
+        ("L. LaRouche, Jr.", "WRI"),
+    }
+
+
+def test_same_surname_is_matched_on_party() -> None:
+    rows = [("48001-1", "Smith", "REP", 2), ("48001-1", "Smith", "DEM", 1)]
+    state = [("48001", "Lamar S. Smith", "REP", 2), ("48001", "Rhett R. Smith", "DEM", 1)]
+    results = combine(
+        frame(G2004, "us-house-21", "S1", rows), [race(G2004, "us-house-21", state)]
+    ).results
+    assert candidates(results, "precinct") == {
+        ("Lamar S. Smith", "REP"),
+        ("Rhett R. Smith", "DEM"),
+    }
+
+
+def test_ambiguous_surname_is_left_alone() -> None:
+    state = [("48001", "Ann Lee", "IND", 1), ("48001", "Bob Lee", "IND", 1)]
+    results = combine(
+        frame(G2004, "us-house-1", "S1", [("48001-1", "Lee", "IND", 2)]),
+        [race(G2004, "us-house-1", state)],
+    ).results
+    assert candidates(results, "precinct") == {("Lee", "IND")}
+
+
+def test_lone_railroad_seat_is_dropped() -> None:
+    precinct = frame(G2004, "railroad-commissioner-2", "S1", [("48001-1", "Doe", "REP", 1)])
+    state = race(G2004, "railroad-commissioner", [("48001", "Al Doe", "REP", 1)])
+    results = combine(precinct, [state]).results
+    assert set(results["contest_id"]) == {"railroad-commissioner"}
+    assert candidates(results, "precinct") == {("Al Doe", "REP")}
+
+
+def test_two_railroad_seats_keep_numbers() -> None:
+    precinct = pd.concat(
+        frame(G2012, f"railroad-commissioner-{n}", "S1", [("48001-1", "Doe", "REP", 1)])
+        for n in (1, 2)
+    )
+    contests = set(combine(precinct, []).results["contest_id"])
+    assert contests == {"railroad-commissioner-1", "railroad-commissioner-2"}
+
+
+def test_official_totals_are_kept() -> None:
+    precinct = frame(G2010, "governor", "S1", [("48001-1", "Perry", "REP", 94)])
+    state = race(G2010, "governor", [("48001", "Rick Perry", "REP", 100)])
+    assert combine(precinct, [state]).official.to_dict("records") == [
+        {
+            "election_id": G2010.id,
+            "contest_id": "governor",
+            "candidate": "Rick Perry",
+            "party": "REP",
+            "votes": 100,
+        }
+    ]

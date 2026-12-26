@@ -59,7 +59,13 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
         codes.append(code or "OTH")
 
     counties = {row[0]: _numbers(row[1:-_TOTAL_COLUMNS]) for row in table[3:]}
-    statewide = dict(zip(names, counties.pop("ALL COUNTIES"), strict=True))
+    if "ALL COUNTIES" in counties:
+        totals = counties.pop("ALL COUNTIES")
+    elif len(counties) == 1:  # a district inside one county
+        totals = next(iter(counties.values()))
+    else:
+        raise StageError(4, f"S7: no state total for {where}")
+    statewide = dict(zip(names, totals, strict=True))
     fips = {county: county_fips(county) for county in counties}
     if unknown := [county for county, code in fips.items() if code is None]:
         raise StageError(4, f"S7: unknown counties {', '.join(unknown)} for {where}")

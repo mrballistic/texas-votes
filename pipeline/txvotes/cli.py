@@ -5,6 +5,7 @@ import typer
 
 from txvotes import fetch as fetch_stage
 from txvotes.errors import StageError
+from txvotes.normalize.combine import normalize_all
 from txvotes.paths import Paths
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -30,6 +31,12 @@ def fetch(
     """Download source files into data/raw."""
     with fetch_stage.new_client() as client:
         _run(lambda: fetch_stage.fetch_all(Paths.default(), client, only=only))
+
+
+@app.command()
+def normalize() -> None:
+    """Combine returns into data/build/results.parquet."""
+    _run(lambda: normalize_all(Paths.default()))
 
 
 def main() -> None:

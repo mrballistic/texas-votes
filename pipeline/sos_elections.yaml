@@ -4,7 +4,7 @@
 - {number: 12, date: 1993-06-05, type: special-runoff}
 - {number: 11, date: 1994-11-08, type: general}
 - {number: 56, date: 1996-11-05, type: general}
-- {number: 57, date: 1996-11-05, type: special}
+- {number: 57, date: 1996-11-05, type: general} # 13 redrawn US House districts, same ballot
 - {number: 58, date: 1996-12-10, type: special-runoff}
 - {number: 72, date: 1998-11-03, type: general}
 - {number: 82, date: 2000-11-07, type: general}

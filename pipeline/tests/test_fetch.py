@@ -126,7 +126,11 @@ SELECT = """<OPTION value="62" SELECTED>President/Vice-President
 
 def test_only_county_level_offices_are_requested(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        text = SELECT if "raceselect" in request.url.path else "<TD>ALL COUNTIES</TD>"
+        text = (
+            SELECT
+            if "raceselect" in request.url.path
+            else "<TR><TH>County</TH></TR><TD>HARRIS</TD>"
+        )
         return httpx.Response(200, text=text)
 
     election = SosElection(number=5, date="1992-11-03", type="general")
