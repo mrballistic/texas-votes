@@ -1,0 +1,25 @@
+# District plans and the general elections that used them. source: S10 (council shapefile),
+# "S9:<Congress>" (UCLA shapefile for that Congress), or null when no digital boundaries exist.
+- {id: PLANC657, chamber: congress, first_year: 1992, last_year: 1994, source: "S9:103"}
+- {id: PLANC746, chamber: congress, first_year: 1996, last_year: 2000, source: "S9:105"}
+- {id: PLAN01151C, chamber: congress, first_year: 2002, last_year: 2002, source: "S9:108"}
+- {id: PLAN01374C, chamber: congress, first_year: 2004, last_year: 2004, source: "S9:109"}
+- {id: PLAN01440C, chamber: congress, first_year: 2006, last_year: 2010, source: "S9:110"}
+- {id: PLANC235, chamber: congress, first_year: 2012, last_year: 2020, source: S10}
+- {id: PLANC2193, chamber: congress, first_year: 2022, last_year: 2024, source: S10}
+- {id: PLANC2333, chamber: congress, first_year: 2026, last_year: 2026, source: S10}
+- {id: PLANS567, chamber: tx-senate, first_year: 1992, last_year: 1992, source: null}
+- {id: PLANS560, chamber: tx-senate, first_year: 1994, last_year: 1994, source: null}
+- {id: PLANS730, chamber: tx-senate, first_year: 1996, last_year: 2000, source: null}
+- {id: PLAN01188S, chamber: tx-senate, first_year: 2002, last_year: 2010, source: null}
+- {id: PLANS172, chamber: tx-senate, first_year: 2012, last_year: 2020, source: S10}
+- {id: PLANS2168, chamber: tx-senate, first_year: 2022, last_year: 2026, source: S10}
+- {id: PLANH714, chamber: tx-house, first_year: 1992, last_year: 1992, source: null}
+- {id: PLANH738, chamber: tx-house, first_year: 1994, last_year: 1994, source: null}
+- {id: PLANH849, chamber: tx-house, first_year: 1996, last_year: 1996, source: null}
+- {id: PLANH882, chamber: tx-house, first_year: 1998, last_year: 2000, source: null}
+- {id: PLAN01369H, chamber: tx-house, first_year: 2002, last_year: 2010, source: null}
+- {id: PLANH309, chamber: tx-house, first_year: 2012, last_year: 2012, source: S10}
+- {id: PLANH358, chamber: tx-house, first_year: 2014, last_year: 2018, source: S10}
+- {id: PLANH414, chamber: tx-house, first_year: 2020, last_year: 2020, source: S10}
+- {id: PLANH2316, chamber: tx-house, first_year: 2022, last_year: 2026, source: S10}
