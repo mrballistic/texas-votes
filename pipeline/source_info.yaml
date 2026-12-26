@@ -1,0 +1,31 @@
+# What the About page says about each source.
+S1:
+  name: Texas Legislative Council election returns by VTD
+  url: https://data.capitol.texas.gov/dataset/comprehensive-election-datasets-compressed-format
+  years: 1996 to 2024
+  terms: Creative Commons Attribution
+S2:
+  name: Texas Legislative Council VTD boundaries
+  url: https://data.capitol.texas.gov/dataset/vtds
+  years: 2010 and 2024 boundaries
+  terms: Creative Commons Attribution
+S7:
+  name: Texas Secretary of State historical election results
+  url: https://elections.sos.state.tx.us/index.htm
+  years: 1992 to 2018
+  terms: Public record
+S9:
+  name: UCLA United States Congressional District Shapefiles
+  url: https://cdmaps.polisci.ucla.edu/
+  years: Plans used from 1992 to 2010
+  terms: MIT License. Lewis, DeVine, Pitcher and Martis
+S10:
+  name: Texas Legislative Council district plans
+  url: https://data.capitol.texas.gov/
+  years: Plans used from 2012 on
+  terms: Creative Commons Attribution
+FEC:
+  name: Federal Election Commission official results
+  url: https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/
+  years: 2020 and 2024 statewide totals, used to check other sources
+  terms: Public domain

@@ -9,13 +9,16 @@ from dataclasses import astuple, dataclass, fields
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from txvotes.errors import StageError
 from txvotes.fetch import FetchConfig, SosElection, load_config
+from txvotes.lookups import load_yaml
 from txvotes.models import RESULT_COLUMNS
 from txvotes.normalize.sos import SosRace, read_sos_race
 from txvotes.normalize.tlc import UnmappedParty, read_tlc
 from txvotes.paths import Paths
+from txvotes.text import curly
 
 LAST_YEAR_WITH_STATE_COUNTY_ROWS = 2010
 RETURNS = {
@@ -37,20 +40,31 @@ class Combined:
     omitted: pd.DataFrame
 
 
-def combine(precinct: pd.DataFrame, races: list[SosRace]) -> Combined:
+def combine(
+    precinct: pd.DataFrame, races: list[SosRace], recent_totals: pd.DataFrame | None = None
+) -> Combined:
+    """`recent_totals` holds official totals for elections the state's site does not cover."""
     state = _concat([race.rows for race in races])
     precinct, state = _drop_lone_railroad_seat(precinct), _drop_lone_railroad_seat(state)
-    official = _sum_votes(state, _CANDIDATE)
+    official = _sum_votes(state, _CANDIDATE).assign(source="S7").astype({"votes": "Int64"})
+    if recent_totals is not None:
+        official = pd.concat([official, recent_totals], ignore_index=True)
     precinct = _use_full_names(_match_seats(precinct, official), official)
 
     old = state["election_date"].str[:4].astype(int) <= LAST_YEAR_WITH_STATE_COUNTY_ROWS
     recent = precinct["election_date"].str[:4].astype(int) > LAST_YEAR_WITH_STATE_COUNTY_ROWS
     results = _concat([state[old], _county_sums(precinct[recent]), precinct])
-    return Combined(results, official, _omitted(precinct, official))
+    omitted = _omitted(precinct, official)
+    return Combined(_curly_names(results), _curly_names(official), omitted)
 
 
 def _sum_votes(rows: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     return rows.groupby(keys, sort=False, dropna=False)["votes"].sum().reset_index()
+
+
+def _curly_names(rows: pd.DataFrame) -> pd.DataFrame:
+    names = {name: curly(name) for name in rows["candidate"].unique()}
+    return rows.assign(candidate=rows["candidate"].map(names))
 
 
 def _concat(frames: Iterable[pd.DataFrame]) -> pd.DataFrame:
@@ -122,7 +136,7 @@ def _surname_tokens(name: str) -> list[str]:
 
 def _use_full_names(precinct: pd.DataFrame, official: pd.DataFrame) -> pd.DataFrame:
     full: dict[tuple[str, str, str], list[str]] = {}
-    for election, contest, name, party, _ in official.itertuples(index=False):
+    for election, contest, name, party in official[_CANDIDATE].itertuples(index=False):
         full.setdefault((election, contest, party), []).append(name)
     short: dict[tuple[str, str, str], list[str]] = {}
     for election, contest, name, party in (
@@ -171,11 +185,24 @@ def _county_sums(precinct: pd.DataFrame) -> pd.DataFrame:
 
 def _omitted(precinct: pd.DataFrame, official: pd.DataFrame) -> pd.DataFrame:
     """Votes in the official total that the precinct file leaves out, per contest."""
-    totals = official.groupby(_CONTEST)["votes"].sum().rename("official")
+    known = official[official["votes"].notna()]
+    totals = known.groupby(_CONTEST)["votes"].sum().rename("official")
     found = precinct.groupby(_CONTEST)["votes"].sum().rename("found")
     both = pd.concat([totals, found], axis=1, join="inner")
     omitted = (both["official"] - both["found"]).clip(lower=0).astype("int64")
     return pd.DataFrame({"omitted_votes": omitted}).reset_index()
+
+
+def read_official_totals(raw: Path) -> pd.DataFrame:
+    """Official totals from the dataset's own file, or the ones that ship with the pipeline."""
+    own = raw / "official_totals.yaml"
+    races = yaml.safe_load(own.read_text("utf-8")) if own.exists() else None
+    rows = [
+        (race["election_id"], race["contest_id"], c["name"], c["party"], c["votes"], race["source"])
+        for race in races or load_yaml("official_totals.yaml")
+        for c in race["candidates"]
+    ]
+    return pd.DataFrame(rows, columns=[*_CANDIDATE, "votes", "source"]).astype({"votes": "Int64"})
 
 
 def read_state_races(
@@ -222,7 +249,9 @@ def normalize_all(paths: Paths, config: FetchConfig | None = None) -> None:
         returns = list(pool.map(_read_returns, [paths.raw] * len(RETURNS), RETURNS))
     for _, found in returns:
         unmapped += found
-    combined = combine(_concat([rows for rows, _ in returns]), races)
+    combined = combine(
+        _concat([rows for rows, _ in returns]), races, read_official_totals(paths.raw)
+    )
 
     paths.build.mkdir(parents=True, exist_ok=True)
     combined.results.to_parquet(paths.build / "results.parquet", index=False)

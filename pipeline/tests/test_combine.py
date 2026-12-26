@@ -1,10 +1,12 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
 from txvotes.elections import Election
 from txvotes.errors import StageError
 from txvotes.models import RESULT_COLUMNS
-from txvotes.normalize.combine import combine
+from txvotes.normalize.combine import combine, read_official_totals
 from txvotes.normalize.sos import SosRace
 
 G2004 = Election("2004-11-02", "general")
@@ -93,6 +95,12 @@ def test_full_names_replace_surnames() -> None:
         ("George W. Bush", "REP"),
         ("L. LaRouche, Jr.", "WRI"),
     }
+
+
+def test_names_use_curly_quotes_everywhere() -> None:
+    precinct = frame(G2010, "governor", "S1", [("48001-1", "O'Neill", "REP", 1)])
+    result = combine(precinct, [race(G2010, "governor", [("48001", "Pat O'Neill", "REP", 1)])])
+    assert set(result.results["candidate"]) == set(result.official["candidate"]) == {"Pat O’Neill"}
 
 
 def test_same_surname_is_matched_on_party() -> None:
@@ -214,5 +222,42 @@ def test_official_totals_are_kept() -> None:
             "candidate": "Rick Perry",
             "party": "REP",
             "votes": 100,
+            "source": "S7",
         }
     ]
+
+
+def test_recent_totals_supply_names_and_omitted_votes() -> None:
+    columns = ["election_id", "contest_id", "candidate", "party", "votes", "source"]
+    g2020 = Election("2020-11-03", "general")
+    totals = pd.DataFrame(
+        [
+            (g2020.id, "president", "Donald J. Trump", "REP", 12, "FEC"),
+            (g2020.id, "us-senate", "John Cornyn", "REP", None, None),
+        ],
+        columns=columns,
+    ).astype({"votes": "Int64"})
+    precinct = pd.concat(
+        [
+            frame(g2020, "president", "S1", [("48001-1", "Trump", "REP", 10)]),
+            frame(g2020, "us-senate", "S1", [("48001-1", "Cornyn", "REP", 10)]),
+        ]
+    )
+    result = combine(precinct, [], totals)
+    assert candidates(result.results, "county") == {
+        ("Donald J. Trump", "REP"),
+        ("John Cornyn", "REP"),
+    }
+    assert result.omitted.to_dict("records") == [
+        {"election_id": g2020.id, "contest_id": "president", "omitted_votes": 2}
+    ]
+
+
+def test_a_dataset_can_bring_its_own_official_totals(tmp_path: Path) -> None:
+    shipped = read_official_totals(tmp_path)
+    assert "Donald J. Trump" in set(shipped["candidate"])
+    (tmp_path / "official_totals.yaml").write_text(
+        "- election_id: e\n  contest_id: president\n  source: X\n"
+        "  candidates: [{name: Al Doe, party: REP, votes: 3}]\n"
+    )
+    assert list(read_official_totals(tmp_path)["candidate"]) == ["Al Doe"]

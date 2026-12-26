@@ -49,6 +49,8 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# Published names use typographic quotation marks.
+allowed-confusables = ["‘", "’"]
 
 [tool.mypy]
 strict = true
@@ -59,4 +61,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests", "scripts"]
 addopts = "-q"

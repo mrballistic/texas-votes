@@ -1,0 +1,46 @@
+# Official statewide totals for elections after the state's historical site ends (2018).
+# A null total means no official figure could be read; the name is still used for display.
+- election_id: 2020-11-03_general
+  contest_id: president
+  source: Federal Election Commission, Federal Elections 2020
+  url: https://www.fec.gov/resources/cms-content/documents/federalelections2020.xlsx
+  candidates:
+    - {name: Donald J. Trump, party: REP, votes: 5890347}
+    - {name: Joseph R. Biden, party: DEM, votes: 5259126}
+    - {name: Jo Jorgensen, party: LIB, votes: 126243}
+    - {name: Howie Hawkins, party: GRN, votes: 33396}
+- election_id: 2020-11-03_general
+  contest_id: us-senate
+  source: Federal Election Commission, Federal Elections 2020
+  url: https://www.fec.gov/resources/cms-content/documents/federalelections2020.xlsx
+  candidates:
+    - {name: John Cornyn, party: REP, votes: 5962983}
+    - {name: Mary “MJ” Hegar, party: DEM, votes: 4888764}
+    - {name: Kerry Douglas McKennon, party: LIB, votes: 209722}
+    - {name: David B. Collins, party: GRN, votes: 81893}
+- election_id: 2022-11-08_general
+  contest_id: governor
+  source: null
+  url: null
+  candidates:
+    - {name: Greg Abbott, party: REP, votes: null}
+    - {name: Beto O’Rourke, party: DEM, votes: null}
+    - {name: Mark Tippetts, party: LIB, votes: null}
+    - {name: Delilah Barrios, party: GRN, votes: null}
+- election_id: 2024-11-05_general
+  contest_id: president
+  source: Federal Election Commission, Official 2024 Presidential General Election Results
+  url: https://www.fec.gov/documents/5645/2024presgeresults.xlsx
+  candidates:
+    - {name: Donald J. Trump, party: REP, votes: 6393597}
+    - {name: Kamala D. Harris, party: DEM, votes: 4835250}
+    - {name: Jill Stein, party: GRN, votes: 82701}
+    - {name: Chase Oliver, party: LIB, votes: 68557}
+- election_id: 2024-11-05_general
+  contest_id: us-senate
+  source: null
+  url: null
+  candidates:
+    - {name: Ted Cruz, party: REP, votes: null}
+    - {name: Colin Allred, party: DEM, votes: null}
+    - {name: Ted Brown, party: LIB, votes: null}
