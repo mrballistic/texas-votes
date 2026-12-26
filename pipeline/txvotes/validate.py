@@ -16,6 +16,9 @@ MAX_PERCENT = 0.5
 # A write-in with a few hundred votes can be far off in percent and still not matter.
 MAX_SHARE_OF_CONTEST = 0.0005
 
+# The council's total for all write-ins. The state lists only certified ones, by name.
+WRITE_IN_LINE = "Write-In"
+
 _CONTEST = ["election_id", "contest_id"]
 _CANDIDATE = [*_CONTEST, "candidate", "party"]
 
@@ -47,6 +50,15 @@ def _reconcile(paths: Paths, precinct: pd.DataFrame, official: pd.DataFrame) -> 
     known = official[official["votes"].notna()].rename(columns={"votes": "comparison"})
     contests = found[_CONTEST].drop_duplicates()
     known = known.merge(contests, on=_CONTEST)
+    unmatched = found.merge(known[_CANDIDATE], on=_CANDIDATE, how="left", indicator=True)
+    unmatched = unmatched[unmatched["_merge"] == "left_only"].merge(
+        known[_CONTEST].drop_duplicates(), on=_CONTEST
+    )
+    write_in_lines = set(
+        unmatched.loc[unmatched["candidate"] == WRITE_IN_LINE, _CONTEST].itertuples(
+            index=False, name=None
+        )
+    )
     joined = known.merge(found, on=_CANDIDATE, how="left")
     joined = joined.astype({"comparison": "int64"}).sort_values(
         ["election_id", "contest_id", "comparison"], ascending=[True, True, False], kind="stable"
@@ -60,7 +72,9 @@ def _reconcile(paths: Paths, precinct: pd.DataFrame, official: pd.DataFrame) -> 
         ids = {k: row[k] for k in (*_CONTEST, "candidate")}
         official_votes = int(row["comparison"])
         if pd.isna(row["published"]):
-            omitted.append({**ids, "votes": official_votes})
+            in_line = row["party"] == "WRI" and tuple(row[k] for k in _CONTEST) in write_in_lines
+            if not in_line:
+                omitted.append({**ids, "votes": official_votes})
             continue
         published = int(row["published"])
         diff = published - official_votes
@@ -90,7 +104,15 @@ def _reconcile(paths: Paths, precinct: pd.DataFrame, official: pd.DataFrame) -> 
         log.warning("no official total for %(election_id)s %(contest_id)s", contest)
     write_json(
         paths.publish / "reconciliation.json",
-        {"rows": rows, "omitted": omitted, "unverified": unverified},
+        {
+            "rows": rows,
+            "omitted": omitted,
+            "unmatched": [
+                {**{k: r[k] for k in (*_CONTEST, "candidate")}, "votes": int(r["published"])}
+                for r in unmatched.to_dict("records")
+            ],
+            "unverified": unverified,
+        },
     )
     return problems
 

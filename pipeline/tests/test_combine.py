@@ -261,3 +261,18 @@ def test_a_dataset_can_bring_its_own_official_totals(tmp_path: Path) -> None:
         "  candidates: [{name: Al Doe, party: REP, votes: 3}]\n"
     )
     assert list(read_official_totals(tmp_path)["candidate"]) == ["Al Doe"]
+
+
+def test_state_county_rows_fill_a_contest_the_council_leaves_out() -> None:
+    precinct = frame(G2012, "us-senate", "S1", [("48001-1", "Cruz", "REP", 4)])
+    races = [
+        race(G2012, "us-senate", [("48001", "Ted Cruz", "REP", 10)]),
+        race(G2012, "us-house-3", [("48001", "Sam Johnson", "REP", 7)]),
+    ]
+    results = combine(precinct, races).results
+    house = results[results["contest_id"] == "us-house-3"]
+    assert house[["geography", "candidate", "votes", "source_id"]].to_numpy().tolist() == [
+        ["county", "Sam Johnson", 7, "S7"]
+    ]
+    senate = results[(results["contest_id"] == "us-senate") & (results["geography"] == "county")]
+    assert list(senate["source_id"]) == ["S1"]

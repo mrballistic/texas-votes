@@ -29,13 +29,7 @@ _SEAT_NAMES = {
 }
 
 
-def begin_stage(paths: Paths) -> None:
-    """Remove the manifest, so a failed run never looks like a finished one."""
-    (paths.publish / "manifest.json").unlink(missing_ok=True)
-
-
 def publish_all(paths: Paths) -> None:
-    begin_stage(paths)
     for name in ("results", "series"):
         shutil.rmtree(paths.publish / name, ignore_errors=True)
     results = pd.read_parquet(paths.build / "results.parquet")
@@ -59,6 +53,7 @@ def _write_results(paths: Paths, results: pd.DataFrame) -> None:
         )
         totals = table.sum().sort_values(ascending=False, kind="stable")
         table = table[totals.index].fillna(0).astype(int)
+        sources = sorted(rows["source_id"].unique())
         data = {
             "election_id": election,
             "contest_id": contest,
@@ -67,8 +62,8 @@ def _write_results(paths: Paths, results: pd.DataFrame) -> None:
             "statewide": [int(v) for v in totals],
             "units": list(table.index),
             "votes": table.to_numpy().tolist(),
-            "sources": sorted(rows["source_id"].unique()),
-            "omitted_votes": missing.get((election, contest), 0) if geography == "precinct" else 0,
+            "sources": sources,
+            "omitted_votes": 0 if sources == ["S7"] else missing.get((str(election), str(contest))),
         }
         folder = paths.publish / "results" / str(election) / str(contest)
         write_json(folder / f"{geography}.json", data)
@@ -172,9 +167,23 @@ def _elections(results: pd.DataFrame) -> list[dict[str, Any]]:
                 "geographies": sorted(rows["geography"].unique()),
                 "vintage": vintage_of.get(election),
                 "contests": ordered,
+                "missing_districts": _missing_districts(fact, rows),
             }
         )
     return summaries
+
+
+def _missing_districts(election: Any, rows: pd.DataFrame) -> list[int]:
+    """US House districts with no results in any source, usually uncontested races."""
+    if election["election_type"] != "general":
+        return []
+    seats = _seats("congress", int(election["election_date"][:4]))
+    found = set(rows["contest_id"])
+    return [n for n in range(1, seats + 1) if f"us-house-{n}" not in found]
+
+
+def _seats(chamber: Chamber, year: int) -> int:
+    return next(n for first, n in reversed(DISTRICTS[chamber].items()) if year >= first)
 
 
 def contest_name(contest_id: str) -> str:
@@ -183,7 +192,8 @@ def contest_name(contest_id: str) -> str:
     if not rest:
         return info.name
     if info.code == "us-house":
-        return f"{info.name}, District {rest}"
+        district, _, term = rest.partition("-")
+        return f"{info.name}, District {district}" + (f", {_SEAT_NAMES[term]}" if term else "")
     return f"{info.name}, {_SEAT_NAMES.get(rest) or f'Place {rest}'}"
 
 
@@ -216,11 +226,7 @@ def _plans(elections: set[str]) -> list[dict[str, Any]]:
         {
             "id": plan.id,
             "chamber": plan.chamber,
-            "districts": next(
-                seats
-                for year, seats in reversed(DISTRICTS[plan.chamber].items())
-                if plan.first_year >= year
-            ),
+            "districts": _seats(plan.chamber, plan.first_year),
             "first_year": plan.first_year,
             "last_year": plan.last_year,
             "elections": [e for e in plan.elections if e in elections],

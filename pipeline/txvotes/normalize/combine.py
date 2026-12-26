@@ -53,7 +53,9 @@ def combine(
 
     old = state["election_date"].str[:4].astype(int) <= LAST_YEAR_WITH_STATE_COUNTY_ROWS
     recent = precinct["election_date"].str[:4].astype(int) > LAST_YEAR_WITH_STATE_COUNTY_ROWS
-    results = _concat([state[old], _county_sums(precinct[recent]), precinct])
+    covered = pd.MultiIndex.from_frame(precinct[_CONTEST])
+    left_out = ~pd.MultiIndex.from_frame(state[_CONTEST]).isin(covered)
+    results = _concat([state[old | left_out], _county_sums(precinct[recent]), precinct])
     omitted = _omitted(precinct, official)
     return Combined(_curly_names(results), _curly_names(official), omitted)
 

@@ -27,10 +27,10 @@ def general_election_day(year: int) -> str:
 
 
 @cache
-def _primary_dates() -> dict[str, dict[int, date]]:
+def _set_dates() -> dict[str, dict[int, date]]:
     return cast("dict[str, dict[int, date]]", load_yaml("election_dates.yaml"))
 
 
-def primary_day(kind: Literal["primary", "runoff"], year: int) -> str | None:
-    day = _primary_dates()[kind].get(year)
+def set_day(kind: Literal["primary", "runoff", "special-runoff"], year: int) -> str | None:
+    day = _set_dates()[kind].get(year)
     return day.isoformat() if day else None

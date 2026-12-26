@@ -67,11 +67,13 @@ def test_same_vtd_code_in_two_counties(tmp_path: Path) -> None:
     [
         ("2012_Republican_Runoff_Election_Returns.csv", "2012-07-31_runoff-rep"),
         ("2020_Democratic_Primary_Election_Returns.csv", "2020-03-03_primary-dem"),
+        ("2006_General_Special_Election_Returns.csv", "2006-11-07_general"),
+        ("2006_Special_Runoff_Election_Returns.csv", "2006-12-12_special-runoff"),
         ("Folder/2016_General_Election_Returns.csv", "2016-11-08_general"),
     ],
 )
 def test_file_name_gives_election(tmp_path: Path, name: str, election_id: str) -> None:
-    df = read(tmp_path, {name: "Anderson,1,0001,10001,President,A,R,N,1\n"})
+    df = read(tmp_path, {name: "Anderson,1,0001,10001,President,A,R,N,1\n"}, range(1996, 2025))
     assert list(df["election_id"]) == [election_id]
 
 
@@ -81,7 +83,7 @@ def test_file_name_gives_election(tmp_path: Path, name: str, election_id: str) -
         "2008_Democratic_Primary_Election_Returns.csv",
         "2016_General_Election_VRTO.csv",
         "2016_City_General_Election_Returns.csv",
-        "2006_General_Special_Election_Returns.csv",
+        "2008_Special_Runoff_Election_Returns.csv",
     ],
 )
 def test_other_files_are_ignored(tmp_path: Path, name: str) -> None:
