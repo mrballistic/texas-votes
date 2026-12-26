@@ -1,0 +1,27 @@
+# Downloads. CKAN resources are found by dataset and resource name; URLs are never stored here.
+ckan_base: https://data.capitol.texas.gov
+sos_base: https://elections.sos.state.tx.us
+
+ckan:
+  - {source_id: S1, dataset: historical_elections_2010s, resource: 2010 General VTD Election Data, file: returns_2010g.zip}
+  - {source_id: S1, dataset: comprehensive-election-datasets-compressed-format, resource: 2024 General VTDs Election Data, file: returns_2024g.zip}
+  - {source_id: S2, dataset: archived_vtds_2010s, resource: VTDs_2010 General Election, file: vtd2010g.zip}
+  - {source_id: S2, dataset: vtds, resource: VTDs_24PG.zip, file: vtd2024pg.zip}
+  - {source_id: S10, dataset: planc235, resource: PlanC235_Shapefile.zip, file: PLANC235.zip}
+  - {source_id: S10, dataset: planc2193, resource: PLANC2193.zip, file: PLANC2193.zip}
+  - {source_id: S10, dataset: planc2333, resource: PLANC2333.zip, file: PLANC2333.zip}
+  - {source_id: S10, dataset: plans172, resource: PlanS172_Shapefile.zip, file: PLANS172.zip}
+  - {source_id: S10, dataset: plans2168, resource: PLANS2168.zip, file: PLANS2168.zip}
+  - {source_id: S10, dataset: planh309, resource: PlanH309_Shapefile.zip, file: PLANH309.zip}
+  - {source_id: S10, dataset: planh358, resource: PlanH358_Shapefile.zip, file: PLANH358.zip}
+  - {source_id: S10, dataset: planh414, resource: PlanH414_Shapefile.zip, file: PLANH414.zip}
+  - {source_id: S10, dataset: planh2316, resource: PLANH2316.zip, file: PLANH2316.zip}
+
+urls:
+  - {source_id: S8, url: https://publications.newberry.org/ahcb/downloads/gis/TX_AtlasHCB.zip, file: TX_AtlasHCB.zip}
+  - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts103.zip, file: districts103.zip}
+  - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts105.zip, file: districts105.zip}
+  - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts108.zip, file: districts108.zip}
+  - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts109.zip, file: districts109.zip}
+  - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts110.zip, file: districts110.zip}
+  - {source_id: GAZ, url: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_place_48.txt, file: places.txt}

@@ -1,4 +1,11 @@
+from collections.abc import Callable
+from typing import Annotated
+
 import typer
+
+from txvotes import fetch as fetch_stage
+from txvotes.errors import StageError
+from txvotes.paths import Paths
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 
@@ -6,6 +13,23 @@ app = typer.Typer(add_completion=False, no_args_is_help=True)
 @app.callback()
 def _root() -> None:
     """Build the Texas Votes Atlas data files."""
+
+
+def _run(stage: Callable[[], None]) -> None:
+    try:
+        stage()
+    except StageError as error:
+        typer.echo(error.message, err=True)
+        raise typer.Exit(error.exit_code) from error
+
+
+@app.command()
+def fetch(
+    only: Annotated[str | None, typer.Option(help="Fetch one source, for example S7.")] = None,
+) -> None:
+    """Download source files into data/raw."""
+    with fetch_stage.new_client() as client:
+        _run(lambda: fetch_stage.fetch_all(Paths.default(), client, only=only))
 
 
 def main() -> None:

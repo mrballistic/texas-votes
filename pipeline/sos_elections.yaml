@@ -1,0 +1,19 @@
+# Election numbers on the Secretary of State's historical results site.
+- {number: 5, date: 1992-11-03, type: general}
+- {number: 6, date: 1993-05-01, type: special}
+- {number: 12, date: 1993-06-05, type: special-runoff}
+- {number: 11, date: 1994-11-08, type: general}
+- {number: 56, date: 1996-11-05, type: general}
+- {number: 57, date: 1996-11-05, type: special}
+- {number: 58, date: 1996-12-10, type: special-runoff}
+- {number: 72, date: 1998-11-03, type: general}
+- {number: 82, date: 2000-11-07, type: general}
+- {number: 95, date: 2002-11-05, type: general}
+- {number: 114, date: 2004-11-02, type: general}
+- {number: 127, date: 2006-11-07, type: general}
+- {number: 141, date: 2008-11-04, type: general}
+- {number: 154, date: 2010-11-02, type: general}
+- {number: 164, date: 2012-11-06, type: general}
+- {number: 175, date: 2014-11-04, type: general}
+- {number: 319, date: 2016-11-08, type: general}
+- {number: 331, date: 2018-11-06, type: general}
