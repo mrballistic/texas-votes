@@ -1,0 +1,143 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { manifest } from '@/test-data'
+import { BAD_LINK, COUNTY_ONLY, LINES_CHANGED, useView } from './view'
+
+function open(query: Record<string, string> = {}) {
+  const view = useView()
+  view.open(manifest, query)
+  return view
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('opening', () => {
+  it('starts at the latest presidential general election by county', () => {
+    const view = open()
+    expect([view.election.id, view.contest.id, view.geography, view.unit, view.chamber]).toEqual([
+      '2024-11-05_general', 'president', 'county', null, 'none',
+    ])
+    expect(view.query).toEqual({})
+    expect(view.notice).toBeNull()
+  })
+  it('restores a link exactly', () => {
+    const query = { e: '2020-11-03_general', c: 'us-senate', g: 'precinct', u: 'new:48453-0001', ch: 'congress' }
+    expect(open(query).query).toEqual(query)
+  })
+  it.each([
+    [{ e: '1890-01-01_general' }],
+    [{ c: 'mayor' }],
+    [{ g: 'galaxy' }],
+    [{ ch: 'city-council' }],
+    [{ u: 'zzz' }],
+  ])('ignores %o with a notice', (query) => {
+    const view = open(query)
+    expect(view.query).toEqual({})
+    expect(view.notice).toBe(BAD_LINK)
+  })
+  it('drops a precinct from another set of precinct lines', () => {
+    const view = open({ e: '2020-11-03_general', g: 'precinct', u: 'old:48453-0001' })
+    expect(view.unit).toBeNull()
+    expect(view.notice).toBe(BAD_LINK)
+  })
+  it('refuses precincts for a county-only election', () => {
+    const view = open({ e: '1992-11-03_general', g: 'precinct' })
+    expect(view.geography).toBe('county')
+    expect(view.notice).toBe(COUNTY_ONLY)
+  })
+})
+
+describe('moving between elections', () => {
+  it('keeps the contest when the new election has it, else takes the first', () => {
+    const view = open({ c: 'us-senate' })
+    view.selectElection('2020-11-03_general')
+    expect(view.contest.id).toBe('us-senate')
+    view.selectElection('2022-11-08_general')
+    expect(view.contest.id).toBe('governor')
+  })
+  it('switches to counties before 1996 and says so', () => {
+    const view = open({ g: 'precinct' })
+    view.selectElection('1992-11-03_general')
+    expect(view.geography).toBe('county')
+    expect(view.notice).toBe(COUNTY_ONLY)
+  })
+  it('keeps a county and drops a precinct whose lines changed', () => {
+    const view = open({ u: '48453' })
+    view.selectElection('2008-11-04_general')
+    expect(view.unit).toBe('48453')
+    view.setGeography('precinct')
+    view.selectUnit('old:48453-0001')
+    view.selectElection('2020-11-03_general')
+    expect(view.unit).toBeNull()
+    expect(view.notice).toBe(LINES_CHANGED)
+  })
+  it('steps within one timeline, and specials belong to the general one', () => {
+    const view = open({ e: '1994-11-08_general' })
+    view.step(-1)
+    expect(view.election.id).toBe('1993-05-01_special')
+    view.step('first')
+    expect(view.election.id).toBe('1992-11-03_general')
+    view.step(-1)
+    expect(view.election.id).toBe('1992-11-03_general')
+    view.step('last')
+    expect(view.election.id).toBe('2024-11-05_general')
+  })
+  it('switches timelines to the nearest election', () => {
+    const view = open({ e: '2022-11-08_general' })
+    view.setTimeline('primary', 'REP')
+    expect(view.election.id).toBe('2020-03-03_primary-rep')
+    expect(view.timeline).toHaveLength(1)
+    view.setTimeline('general')
+    expect(view.election.id).toBe('2020-11-03_general')
+  })
+  it('has no party runoff timeline when there are no runoffs', () => {
+    expect(open().hasTimeline('runoff', 'DEM')).toBe(false)
+  })
+})
+
+describe('playback', () => {
+  it('advances through elections that have the contest and stops at the last', () => {
+    const view = open({ e: '1992-11-03_general' })
+    view.play()
+    vi.advanceTimersByTime(1500)
+    expect([view.election.id, view.contest.id]).toEqual(['2008-11-04_general', 'president'])
+    vi.advanceTimersByTime(1500 * 3)
+    expect(view.election.id).toBe('2024-11-05_general')
+    expect(view.playing).toBe(false)
+  })
+  it('starts again from the first election when played at the end', () => {
+    const view = open()
+    view.play()
+    expect(view.election.id).toBe('1992-11-03_general')
+    expect(view.playing).toBe(true)
+  })
+  it.each([
+    ['an election', (v: ReturnType<typeof open>) => { v.selectElection('2008-11-04_general') }],
+    ['a contest', (v: ReturnType<typeof open>) => { v.selectContest('president') }],
+    ['a place', (v: ReturnType<typeof open>) => { v.selectUnit('48453') }],
+  ])('stops when someone picks %s', (_, act) => {
+    const view = open({ e: '1992-11-03_general' })
+    view.play()
+    act(view)
+    expect(view.playing).toBe(false)
+    const { id } = view.election
+    vi.advanceTimersByTime(5000)
+    expect(view.election.id).toBe(id)
+  })
+})
+
+describe('district plan', () => {
+  it('finds the plan in use, or none', () => {
+    const view = open({ ch: 'congress' })
+    expect(view.plan?.id).toBe('PLANC2')
+    view.selectElection('2008-11-04_general')
+    expect(view.plan).toBeNull()
+    expect(view.chamber).toBe('congress')
+  })
+})

@@ -32,6 +32,8 @@ export interface Election {
   geographies: Geography[]
   vintage: string | null
   contests: Contest[]
+  /** US House districts no source has results for, usually uncontested races. */
+  missing_districts: number[]
 }
 export interface Vintage {
   id: string
@@ -71,7 +73,8 @@ export interface ContestResult {
   units: string[]
   votes: number[][]
   sources: string[]
-  omitted_votes: number
+  /** Official votes these figures leave out; null when there is no official total. */
+  omitted_votes: number | null
 }
 /** units[id][electionIndex] is votes per party, or null with no result. */
 export interface Series {
@@ -128,6 +131,7 @@ export interface Reconciliation {
     pct_diff: number
   }[]
   omitted: { election_id: string; contest_id: string; candidate: string; votes: number }[]
+  unmatched: { election_id: string; contest_id: string; candidate: string; votes: number }[]
   unverified: { election_id: string; contest_id: string }[]
 }
 export interface Place {

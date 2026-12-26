@@ -64,7 +64,7 @@ export default defineConfig({
     server: { deps: { inline: ['vuetify'] } },
     coverage: {
       include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/main.ts', 'src/**/*.test.ts', 'src/test-setup.ts', 'src/**/*.d.ts'],
+      exclude: ['src/main.ts', 'src/**/*.test.ts', 'src/test-*.ts', 'src/**/*.d.ts'],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },
   },
