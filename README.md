@@ -1,0 +1,75 @@
+# Texas Votes Atlas
+
+Texas election results from 1992 to 2024, by county and precinct, with every district plan
+used along the way. This repository holds the data pipeline; the web application is next.
+
+Unofficial. For official results, see the Texas Secretary of State.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and [tippecanoe](https://github.com/felt/tippecanoe)
+2.79 or newer.
+
+```bash
+make setup      # install Python packages
+make fixtures   # build a small synthetic dataset, no downloads
+make data       # download about 420 MB and build the real dataset in about 3 minutes
+make check      # lint, types and tests
+```
+
+`make data` runs `fetch`, `normalize`, `geo`, `allocate`, `metrics`, `validate` and `publish`
+in order. Each is also a command, for example `cd pipeline && uv run txvotes validate`.
+A stage that fails stops the run with its own exit code:
+
+| Code | Meaning |
+|---|---|
+| 2 | A download failed or returned the wrong kind of file |
+| 4 | A source has something the pipeline does not recognize |
+| 5 | Map shapes could not be repaired or tiled |
+| 6 | Totals do not match official results, or results do not match the map |
+| 7 | A published file is over 1.5 MB |
+
+## Sources
+
+| Source | Used for |
+|---|---|
+| Texas Legislative Council | Precinct returns from 1996, precinct shapes, district plans from 2012 |
+| Texas Secretary of State | County returns from 1992 to 2010, official totals to 2018 |
+| UCLA congressional district shapefiles (Lewis, DeVine, Pitcher and Martis) | Congressional plans used from 1992 to 2010 |
+| Federal Election Commission | Official totals for 2020 and 2024 |
+
+## Know before you cite
+
+- **Precinct results are restated.** The Legislative Council reports 1996 to 2010 elections on
+  2010 precinct lines and 2012 to 2024 elections on 2024 lines. Older figures are estimates.
+- **Precinct files before 2008 leave out many minor-party votes**, up to 2.7% of the votes in a contest.
+  County results include them.
+- **District totals are estimates.** A precinct split between districts is divided by land area.
+- **Two contests have no official check yet:** Governor in 2022 and US Senate in 2024.
+- Texas Senate and Texas House plans used before 2012 have no digital boundaries here.
+
+`data/publish/reconciliation.json` lists every difference from the official totals.
+
+## Last full build
+
+Built 2026-12-26: 48 elections in 4,481 files, about 200 MB. Of 74 candidate totals
+checked against official results, 68 are within 0.1%, and the median difference is
+0.020%. The differences over 0.5% are all write-in candidates.
+
+Built with Python 3.14, tippecanoe 2.79.0 and:
+
+| Package | Version |
+|---|---|
+| geopandas | 1.2.1 |
+| httpx | 0.29.0 |
+| lxml | 6.2.1 |
+| mypy | 2.5.0 |
+| pandas | 3.1.2 |
+| pmtiles | 3.8.2 |
+| pyarrow | 27.0.0 |
+| pydantic | 2.14.4 |
+| pyogrio | 0.13.0 |
+| pytest | 9.2.0 |
+| ruff | 0.17.8 |
+| shapely | 2.2.0 |
+| typer | 0.30.1 |

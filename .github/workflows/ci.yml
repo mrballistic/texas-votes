@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pipeline
+    env:
+      TIPPECANOE_VERSION: 2.79.0
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no major tag, so this stays an exact version.
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Restore tippecanoe
+        id: tippecanoe
+        uses: actions/cache@v6
+        with:
+          path: ~/tippecanoe
+          key: tippecanoe-${{ env.TIPPECANOE_VERSION }}-ubuntu-24.04
+      - name: Build tippecanoe
+        if: steps.tippecanoe.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev zlib1g-dev
+          git clone --depth 1 --branch "$TIPPECANOE_VERSION" https://github.com/felt/tippecanoe.git
+          make -C tippecanoe -j"$(nproc)"
+          make -C tippecanoe install PREFIX="$HOME/tippecanoe"
+      - run: echo "$HOME/tippecanoe/bin" >> "$GITHUB_PATH"
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy --strict txvotes
+      - run: uv run pytest --cov=txvotes --cov-fail-under=80
+      - run: uv run python scripts/make_fixtures.py
+      - run: uv run txvotes all --fixtures
+
+  no-llm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check_no_llm.sh
