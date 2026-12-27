@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latitude, longitude, mercatorMeter, mercatorX, mercatorY, toSegments, type OutlineUnit } from './outlines'
+import { latitude, longitude, mercatorMeter, mercatorX, mercatorY, sharedSegments, toSegments, type OutlineUnit } from './outlines'
 
 const unit = (id: string, west: number): OutlineUnit => ({
   id, name: id, center: [west + 0.5, 30.5], bbox: [west, 30, west + 1, 31],
@@ -19,6 +19,16 @@ describe('outlines', () => {
     expect(points).toHaveLength(24)
     expect((points[0] ?? 0) + origin[0]).toBeCloseTo(mercatorX(-100), 7)
     expect(points[2]).toBeCloseTo(points[4] ?? 0, 7)
+  })
+  it('keeps only the lines between units, each once', () => {
+    const box = (id: string, w: number): OutlineUnit => ({
+      ...unit(id, w), rings: [[w, 30, w + 1, 30, w + 1, 31, w, 31, w, 30]],
+    })
+    const { points, origin } = sharedSegments([box('a', -100), box('b', -99)])
+    expect(points).toHaveLength(4)
+    expect((points[0] ?? 0) + origin[0]).toBeCloseTo(mercatorX(-99), 7)
+    expect((points[2] ?? 0) + origin[0]).toBeCloseTo(mercatorX(-99), 7)
+    expect(sharedSegments([box('a', -100)]).points).toHaveLength(0)
   })
   it('accepts an empty file', () => {
     expect(toSegments([]).points).toHaveLength(0)

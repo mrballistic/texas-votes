@@ -23,7 +23,7 @@ export const SUN: Record<Theme, Sun> = {
     shadow: [0.03, 0.01, 0.08, 0.5],
     edge: [0.09, 0.05, 0.19, 0.75],
     outline: [1, 0.95, 0.84, 1],
-    line: [1, 0.95, 0.84, 0.95],
+    line: [1, 0.95, 0.84, 0.7],
   },
   day: {
     azimuth: 290,
@@ -32,7 +32,7 @@ export const SUN: Record<Theme, Sun> = {
     shadow: [0.3, 0.22, 0.42, 0.3],
     edge: [1, 0.98, 0.96, 0.7],
     outline: [0.08, 0.05, 0.17, 1],
-    line: [0.08, 0.05, 0.17, 0.9],
+    line: [0.08, 0.05, 0.17, 0.65],
   },
 }
 

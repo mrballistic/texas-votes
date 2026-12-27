@@ -49,3 +49,23 @@ export function toSegments(units: readonly OutlineUnit[]): Segments {
   }
   return { points: new Float32Array(values), ranges, origin }
 }
+
+/** Only the edges two units share, once each. A state's own border and coast separate nothing. */
+export function sharedSegments(units: readonly OutlineUnit[]): Segments {
+  const seen = new Set<string>()
+  const shared = new Map<string, number[]>()
+  for (const { rings } of units) {
+    for (const ring of rings) {
+      for (let i = 0; i + 3 < ring.length; i += 2) {
+        const edge = ring.slice(i, i + 4)
+        const [a, b] = [edge.slice(0, 2).join(), edge.slice(2).join()]
+        if (a === b) continue
+        const key = a < b ? `${a} ${b}` : `${b} ${a}`
+        if (seen.has(key)) shared.set(key, edge)
+        seen.add(key)
+      }
+    }
+  }
+  const [first] = units
+  return toSegments(first ? [{ ...first, rings: [...shared.values()] }] : [])
+}

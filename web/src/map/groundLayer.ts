@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from 'maplibre-gl'
 import type { BlockKind } from '@/lib/types'
-import { mercatorMeter, mercatorX, mercatorY, type OutlineUnit, type Segments, toSegments } from './outlines'
+import { mercatorMeter, mercatorX, mercatorY, type OutlineUnit, type Segments, sharedSegments, toSegments } from './outlines'
 import { METERS_PER_VOTE, zoomFactor } from './scale'
 import { type Sun, SUN } from './sun'
 import { eyeOf, groundUnder } from './view'
@@ -58,12 +58,17 @@ void main() {
   gl_Position = u_matrix * vec4(p + across, (corner & 4) == 0 ? -0.05 * u_top : u_top, 1);
 }`
 
-/** The side of a block, nudged toward the viewer so it covers the one MapLibre drew. */
+/**
+ * The side of a block, nudged toward the viewer so it covers the one MapLibre drew. The two can also differ by part of
+ * a pixel sideways, which would leave a streak down a corner, so each is drawn a little to either side too.
+ */
 const WALL = `${HEAD}
 uniform vec2 u_nudge;
+uniform float u_side;
 void main() {
   vec2 p = gl_VertexID < 2 ? a_edge.xy : a_edge.zw;
-  gl_Position = u_matrix * vec4(p + u_nudge, (gl_VertexID & 1) == 0 ? 0.0 : a_votes * u_scale, 1);
+  vec2 aside = vec2(-u_nudge.y, u_nudge.x) * u_side;
+  gl_Position = u_matrix * vec4(p + u_nudge + aside, (gl_VertexID & 1) == 0 ? 0.0 : a_votes * u_scale, 1);
 }`
 
 const COVER = `#version 300 es
@@ -158,7 +163,7 @@ export class GroundLayer implements CustomLayerInterface {
     this.map?.triggerRepaint()
   }
 
-  /** District lines, draped over whatever stands beneath them. */
+  /** The lines between districts, draped over whatever stands beneath them. */
   setLines(units: readonly OutlineUnit[]): void {
     if (this.lines) {
       this.gl?.deleteBuffer(this.lines.edges)
@@ -166,7 +171,7 @@ export class GroundLayer implements CustomLayerInterface {
     }
     this.lines = null
     if (units.length) {
-      const segments = toSegments(units)
+      const segments = sharedSegments(units)
       const votes = new Float32Array(segments.points.length / 4)
       this.lines = { geography: 'county', segments, votes, edges: {}, heights: {}, stale: true }
       if (this.gl) this.upload(this.gl, this.lines)
@@ -306,7 +311,10 @@ export class GroundLayer implements CustomLayerInterface {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO)
     for (const blocks of this.groups.values()) {
       this.bind(gl, wall, blocks)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, blocks.votes.length)
+      for (const side of [-0.3, 0, 0.3]) {
+        gl.uniform1f(wall.uniform('u_side'), side)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, blocks.votes.length)
+      }
     }
 
     gl.colorMask(true, true, true, true)
