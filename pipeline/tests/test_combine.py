@@ -227,6 +227,14 @@ def test_official_totals_are_kept() -> None:
     ]
 
 
+def test_official_totals_name_the_report_they_come_from() -> None:
+    g2026 = Election("2026-11-03", "general")
+    df = frame(g2026, "governor", "S11", [("48001", "Gina Hinojosa", "DEM", 7)])
+    result = combine(frame(G2012, "governor", "S1", []), [SosRace(df, {})])
+    assert list(result.official["source"]) == ["S11"]
+    assert list(result.results["source_id"]) == ["S11"]
+
+
 def test_recent_totals_supply_names_and_omitted_votes() -> None:
     columns = ["election_id", "contest_id", "candidate", "party", "votes", "source"]
     g2020 = Election("2020-11-03", "general")

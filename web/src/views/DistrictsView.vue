@@ -194,7 +194,7 @@ const NONE: readonly OutlineUnit[] = []
         </section>
         <section>
           <h2>Efficiency gap over time</h2>
-          <p class="soft">The same lines, run against every election since 1996 for this office. Dashed rules mark the 7% reference.</p>
+          <p class="soft">The same lines, run against every election with precinct results for this office. Dashed rules mark the 7% reference.</p>
           <GapChart v-if="gaps.length" :lines="gaps" :current="state.election" :theme="theme" @select="pickElection" />
           <p v-else-if="!index.loading.value" class="soft">No election can be computed for this plan and office.</p>
         </section>

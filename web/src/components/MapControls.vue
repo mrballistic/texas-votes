@@ -3,7 +3,7 @@ import { mdiChevronDown, mdiFitToScreenOutline, mdiMinus, mdiPlus, mdiTable } fr
 import { computed } from 'vue'
 import { planLabel } from '@/lib/districts'
 import type { Geography } from '@/lib/types'
-import { type Overlay, useView } from '@/stores/view'
+import { noPrecincts, type Overlay, useView } from '@/stores/view'
 
 const flat = defineModel<boolean>('flat', { required: true })
 const emit = defineEmits<{ reset: []; zoom: [steps: number]; table: [] }>()
@@ -16,9 +16,8 @@ const LINES: { value: Overlay; title: string }[] = [
   { value: 'tx-senate', title: 'Texas Senate districts' },
   { value: 'tx-house', title: 'Texas House districts' },
 ]
-const noPrecincts = computed(() => !view.contest.geographies.includes('precinct'))
-const why = computed(() =>
-  noPrecincts.value ? (view.election.vintage ? 'No precinct results for this contest' : 'Precinct maps begin in 1996') : undefined)
+const countyOnly = computed(() => !view.contest.geographies.includes('precinct'))
+const why = computed(() => (countyOnly.value ? noPrecincts(view.election) : undefined))
 const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geometry)
 </script>
 
@@ -32,7 +31,7 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
       <div class="group" role="group" aria-label="Shapes">
         <button
           v-for="[id, name] in GEOGRAPHIES" :key="id" type="button" :aria-pressed="view.geography === id"
-          :disabled="id === 'precinct' && noPrecincts" @click="view.setGeography(id)"
+          :disabled="id === 'precinct' && countyOnly" @click="view.setGeography(id)"
         >{{ name }}</button>
       </div>
     </div>

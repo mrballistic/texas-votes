@@ -45,15 +45,22 @@ class UrlFile(BaseModel):
     file: str
 
 
-class SosElection(BaseModel):
-    number: int
+class ElectionDay(BaseModel):
     date: IsoDate
     type: ElectionType
-    page_date: IsoDate | None = None  # set when the page prints the wrong date
 
     @property
     def election_id(self) -> str:
         return f"{self.date}_{self.type}"
+
+
+class SosElection(ElectionDay):
+    number: int
+    page_date: IsoDate | None = None  # set when the page prints the wrong date
+
+
+class CanvassFile(UrlFile, ElectionDay):
+    """The state's canvass of one election, as a PDF."""
 
 
 class FetchConfig(BaseModel):
@@ -61,6 +68,7 @@ class FetchConfig(BaseModel):
     sos_base: str = ""
     ckan: list[CkanFile] = []
     urls: list[UrlFile] = []
+    canvasses: list[CanvassFile] = []
     sos: list[SosElection] = []
 
 
@@ -80,8 +88,15 @@ def is_race_page(content: bytes) -> bool:
     return b"<TH>County</TH>" in content and b"<TD" in content
 
 
+def is_pdf(content: bytes) -> bool:
+    return content.startswith(b"%PDF-")
+
+
 def is_place_table(content: bytes) -> bool:
     return content.startswith(b"USPS\t")
+
+
+_VALID = {".zip": is_zip, ".pdf": is_pdf}
 
 
 def fetch_all(
@@ -96,13 +111,8 @@ def fetch_all(
     fetcher = _Fetcher(paths.raw, client, sleep)
     try:
         fetcher.save_all(
-            (
-                f.source_id,
-                f.file,
-                _direct(f.url),
-                is_zip if f.file.endswith(".zip") else is_place_table,
-            )
-            for f in config.urls
+            (f.source_id, f.file, _direct(f.url), _VALID.get(Path(f.file).suffix, is_place_table))
+            for f in [*config.urls, *config.canvasses]
             if only in (None, f.source_id)
         )
         fetcher.save_all(

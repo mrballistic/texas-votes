@@ -8,8 +8,8 @@ from lxml import html as lxml_html
 
 from txvotes.elections import Election
 from txvotes.errors import StageError
-from txvotes.fetch import SosElection
-from txvotes.lookups import county_fips, map_party, parse_office
+from txvotes.fetch import ElectionDay, SosElection
+from txvotes.lookups import Office, county_fips, map_party, parse_office
 from txvotes.models import RESULT_COLUMNS
 from txvotes.normalize.tlc import UnmappedParty
 
@@ -69,15 +69,27 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
         totals = next(iter(counties.values()))
     else:
         raise StageError(4, f"S7: no state total for {where}")
-    statewide = dict(zip(candidates, totals, strict=True))
+    return state_race("S7", election, office, candidates, counties, totals)
+
+
+def state_race(
+    source: str,
+    election: ElectionDay,
+    office: Office,
+    candidates: list[tuple[str, str]],
+    counties: dict[str, list[int]],
+    totals: list[int],
+) -> SosRace:
+    """Votes by county name, in the order of `candidates`, once they add up to `totals`."""
+    where = f"{office.contest_id} in {election.date[:4]}"
     fips = {county: county_fips(county) for county in counties}
     if unknown := [county for county, code in fips.items() if code is None]:
-        raise StageError(4, f"S7: unknown counties {', '.join(unknown)} for {where}")
-    for i, (candidate, stated) in enumerate(statewide.items()):
+        raise StageError(4, f"{source}: unknown counties {', '.join(unknown)} for {where}")
+    for i, ((name, _), stated) in enumerate(zip(candidates, totals, strict=True)):
         total = sum(votes[i] for votes in counties.values())
         if total != stated:
             raise StageError(
-                4, f"S7: {candidate[0]}, {where}: state total {stated}, county sum {total}"
+                4, f"{source}: {name}, {where}: state total {stated}, county sum {total}"
             )
 
     meta = Election(election.date, election.type)
@@ -97,14 +109,14 @@ def read_sos_race(html: str, election: SosElection, unmapped: list[UnmappedParty
             "candidate": name,
             "party": code,
             "votes": count,
-            "source_id": "S7",
+            "source_id": source,
         }
         for county, votes in counties.items()
         if sum(votes)
         for (name, code), count in zip(candidates, votes, strict=True)
     ]
     frame = pd.DataFrame(rows, columns=RESULT_COLUMNS).astype({"district": "Int64"})
-    return SosRace(frame, statewide)
+    return SosRace(frame, dict(zip(candidates, totals, strict=True)))
 
 
 def _numbers(cells: list[str]) -> list[int]:

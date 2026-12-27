@@ -1,6 +1,6 @@
 # Texas Votes Atlas
 
-> Texas election results from 1992 to 2024 on a 3D map: by county from 1992, by precinct from 1996, with estimates for congressional districts drawn since 1992 and legislative districts drawn since 2012. Unofficial and nonpartisan. For official results, see the Texas Secretary of State.
+> Texas election results from 1992 to 2026 on a 3D map: by county from 1992, by precinct from 1996 to 2024, with estimates for congressional districts drawn since 1992 and legislative districts drawn since 2012. Unofficial and nonpartisan. For official results, see the Texas Secretary of State.
 
 The pages need JavaScript, but every number is in a plain JSON file described below. No key is needed.
 
@@ -23,6 +23,7 @@ Links restore a view. Explore reads `e` (election), `c` (contest), `g` (`county`
 ## Before you cite a number
 
 - Precinct results are restated: 1996 to 2010 elections are on 2010 precinct lines, and 2012 to 2024 elections are on 2024 lines. Older precinct figures are estimates.
+- 2026 results are by county only, from the state’s signed canvass. Precinct results have not been published. The 2026 primaries and runoffs are not included.
 - Precinct files before 2008 leave out many minor-party votes, up to 2.7% for President, Governor and US Senator. County files include them.
 - District figures are estimates of a statewide race inside district lines, not the results of the district's own election. Votes in a split precinct are divided by land area.
 - The 2022 Governor and 2024 US Senate totals have not been compared with official figures.

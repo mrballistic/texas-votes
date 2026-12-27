@@ -1,10 +1,10 @@
 # Texas Votes Atlas
 
-Texas election results from 1992 to 2024, by county and precinct, with every district plan
+Texas election results from 1992 to 2026, by county and precinct, with every district plan
 used along the way. Counties and precincts stand as blocks on a 3D map: color is who won and
 by how much, and height is votes cast.
 
-- **Explore** finds your county by name and plays any contest through 32 years of elections, down to the precinct.
+- **Explore** finds your county by name and plays any contest through 34 years of elections, down to the precinct.
 - **Districts** runs a statewide race through one or two sets of district lines and scores them.
 - **Sources and methods** lists where every number comes from and how it checks out.
 
@@ -61,7 +61,7 @@ environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOS
 | Source | Used for |
 |---|---|
 | Texas Legislative Council | Precinct returns from 1996, precinct shapes, district plans from 2012 |
-| Texas Secretary of State | County returns from 1992 to 2010, official totals to 2018 |
+| Texas Secretary of State | County returns from 1992 to 2010 and for 2026, official totals to 2018 |
 | UCLA congressional district shapefiles (Lewis, DeVine, Pitcher and Martis) | Congressional plans used from 1992 to 2010 |
 | US Census Bureau | City names and locations, Gulf shoreline |
 | Federal Election Commission | Official totals for 2020 and 2024 |
@@ -70,6 +70,9 @@ environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOS
 
 - **Precinct results are restated.** The Legislative Council reports 1996 to 2010 elections on
   2010 precinct lines and 2012 to 2024 elections on 2024 lines. Older figures are estimates.
+- **2026 is by county only.** It comes from the state’s signed canvass of the November election. The
+  Legislative Council has not published 2026 precinct results, and the 2026 primaries and runoffs
+  are not included.
 - **Precinct files before 2008 leave out many minor-party votes**, up to 2.7%
   for President, Governor and US Senator and up to 6% in other contests. County results include them.
 - **District totals are estimates.** A precinct split between districts is divided by land area.

@@ -17,6 +17,14 @@ ckan:
   - {source_id: S10, dataset: planh414, resource: PlanH414_Shapefile.zip, file: PLANH414.zip}
   - {source_id: S10, dataset: planh2316, resource: PLANH2316.zip, file: PLANH2316.zip}
 
+canvasses:
+  # The state's own results site has no file to download; this is its signed canvass, by county.
+  - source_id: S11
+    url: https://s3.documentcloud.org/documents/28969614/november-2026-general-election-statement-of-canvass-w-encls.pdf
+    file: canvass_2026g.pdf
+    date: 2026-11-03
+    type: general
+
 urls:
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts103.zip, file: districts103.zip}
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts105.zip, file: districts105.zip}

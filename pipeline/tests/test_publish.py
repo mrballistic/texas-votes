@@ -48,6 +48,18 @@ def test_county_result_file(paths: Paths) -> None:
     assert (data["sources"], data["omitted_votes"]) == (["S7"], 0)
 
 
+def test_nothing_is_omitted_from_the_canvass(tmp_path: Path) -> None:
+    paths = Paths.under(tmp_path)
+    write_build(paths)
+    results = pd.read_parquet(paths.build / "results.parquet")
+    from_state = results["source_id"] == "S7"
+    results["source_id"] = results["source_id"].mask(from_state, "S11")
+    results.to_parquet(paths.build / "results.parquet", index=False)
+    publish_all(paths)
+    data = load(paths, f"results/{G2008.id}/president/county.json")
+    assert (data["sources"], data["omitted_votes"]) == (["S11"], 0)
+
+
 def test_county_series(paths: Paths) -> None:
     data = load(paths, "series/county/president/48001.json")
     assert data["elections"] == [
@@ -101,6 +113,7 @@ def test_manifest(paths: Paths) -> None:
         "S1",
         "S2",
         "S7",
+        "S11",
         "S9",
         "S10",
         "GAZ",

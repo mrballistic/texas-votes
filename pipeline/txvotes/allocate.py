@@ -11,7 +11,6 @@ from txvotes.paths import Paths
 from txvotes.plans import Plan, load_plans
 
 SNAP = 0.01
-FIRST_PRECINCT_YEAR = 1996
 COUNTIES = "counties"
 
 _VOTE_KEYS = ["election_id", "contest_id"]
@@ -76,18 +75,22 @@ def index_votes(results: pd.DataFrame, by: tuple[str, ...] = ("party",)) -> pd.D
     return rows.groupby(keys, dropna=False)["votes"].sum().reset_index()
 
 
+def votes_by_layer(votes: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The votes to divide on each map layer: county votes only for elections with no precincts."""
+    precinct = votes["geography"] == "precinct"
+    has_precincts = votes["election_id"].isin(votes.loc[precinct, "election_id"])
+    return {
+        COUNTIES: votes[~has_precincts],
+        **{v: votes[precinct & (votes["vintage"] == v)] for v in VINTAGES},
+    }
+
+
 def allocate_all(paths: Paths) -> None:
     """Write district votes, and which plan and election pairs can be computed."""
     results = pd.read_parquet(paths.build / "results.parquet")
     # Candidates stay apart: two independents are rivals, not one party.
     votes = index_votes(results, ("candidate", "party"))
-    years = votes["election_id"].str[:4].astype(int)
-    by_layer = {
-        COUNTIES: votes[(years < FIRST_PRECINCT_YEAR) & (votes["geography"] == "county")],
-        **{
-            v: votes[(votes["geography"] == "precinct") & (votes["vintage"] == v)] for v in VINTAGES
-        },
-    }
+    by_layer = votes_by_layer(votes)
     elections = sorted(votes["election_id"].unique())
     plans = load_plans()
     drawn = representable_plans(plans)

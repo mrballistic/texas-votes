@@ -46,7 +46,7 @@ async function icon(file, size, inset) {
 
 await Promise.all([
   card('share.png', '/', {
-    title: 'Texas Votes Atlas', line: 'Elections from 1992 to 2024, down to the precinct.',
+    title: 'Texas Votes Atlas', line: 'Elections since 1992, down to the precinct.',
     style: { box: 'left:812px;top:206px;width:350px', size: '78px', gap: '20px' },
   }),
   card('share-districts.png', '/districts?a=PLANC2193&b=PLANC235', {

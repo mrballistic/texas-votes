@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { manifest } from '@/test-data'
-import { BAD_LINK, COUNTY_ONLY, LINES_CHANGED, useView } from './view'
+import { BAD_LINK, LINES_CHANGED, noPrecincts, useView } from './view'
 
 function open(query: Record<string, string> = {}) {
   const view = useView()
@@ -51,7 +51,17 @@ describe('opening', () => {
   it('refuses precincts for a county-only election', () => {
     const view = open({ e: '1992-11-03_general', g: 'precinct' })
     expect(view.geography).toBe('county')
-    expect(view.notice).toBe(COUNTY_ONLY)
+    expect(view.notice).toBe('Precinct maps begin in 1996, so this shows counties.')
+  })
+})
+
+describe('why there are no precincts', () => {
+  it.each([
+    ['1992-11-03', null, 'Precinct maps begin in 1996'],
+    ['2026-11-03', null, 'Precinct results for 2026 aren’t out yet'],
+    ['2024-11-05', 'new', 'This contest has no precinct results'],
+  ])('depends on the election: %s', (date, vintage, reason) => {
+    expect(noPrecincts({ ...open().election, date, vintage })).toBe(reason)
   })
 })
 
@@ -83,7 +93,7 @@ describe('moving between elections', () => {
     const view = open({ g: 'precinct' })
     view.selectElection('1992-11-03_general')
     expect(view.geography).toBe('county')
-    expect(view.notice).toBe(COUNTY_ONLY)
+    expect(view.notice).toBe('Precinct maps begin in 1996, so this shows counties.')
   })
   it('keeps a county and drops a precinct whose lines changed', () => {
     const view = open({ u: '48453' })

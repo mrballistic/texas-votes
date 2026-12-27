@@ -1,9 +1,18 @@
 import geopandas as gpd
 import pandas as pd
 import pytest
+from builders import DEFAULT_ROWS, G2008, G2012, NEW, OLD, Row, result_rows
 from shapely.geometry import Polygon, box
 
-from txvotes.allocate import allocate_votes, area_weights, split_units
+from txvotes.allocate import (
+    COUNTIES,
+    allocate_votes,
+    area_weights,
+    index_votes,
+    split_units,
+    votes_by_layer,
+)
+from txvotes.elections import Election
 from txvotes.geo.layers import AREA_CRS
 
 
@@ -98,3 +107,15 @@ def test_split_units_lists_only_split_ones() -> None:
         }
     )
     assert split_units(w) == ["48003"]
+
+
+def test_county_votes_are_used_only_where_there_are_no_precincts() -> None:
+    g2026 = Election("2026-11-03", "general")
+    rows: list[Row] = [*DEFAULT_ROWS, (g2026, "governor", "48001", "Gina Hinojosa", "DEM", 7)]
+    layers = votes_by_layer(index_votes(result_rows(rows)))
+    assert {layer: set(votes["election_id"]) for layer, votes in layers.items()} == {
+        COUNTIES: {g2026.id},
+        OLD: {G2008.id},
+        NEW: {G2012.id},
+    }
+    assert list(layers[COUNTIES]["votes"]) == [7]

@@ -3,7 +3,6 @@ import { computed, ref, shallowRef } from 'vue'
 import type { Chamber, Contest, Election, Geography, Manifest, Plan } from '@/lib/types'
 
 export const BAD_LINK = 'Part of that link didn’t match our data. This is the closest view.'
-export const COUNTY_ONLY = 'Precinct maps begin in 1996, so this shows counties.'
 export const LINES_CHANGED = 'Precinct lines changed, so your precinct is no longer selected.'
 export const PLAY_INTERVAL = 1500
 
@@ -12,6 +11,13 @@ export type PrimaryParty = 'DEM' | 'REP'
 export type Overlay = Chamber | 'none'
 
 const CHAMBERS: readonly string[] = ['none', 'congress', 'tx-senate', 'tx-house']
+
+/** Why an election, or the contest being shown, is on the map by county only. */
+export function noPrecincts(e: Election): string {
+  if (e.vintage) return 'This contest has no precinct results'
+  return e.date < '1996' ? 'Precinct maps begin in 1996' : `Precinct results for ${e.date.slice(0, 4)} aren’t out yet`
+}
+const countyOnly = (e: Election): string => `${noPrecincts(e)}, so this shows counties.`
 
 /** Texas has 254 counties, numbered with the odd numbers from 48001 to 48507. */
 const isCounty = (id: string): boolean => /^48\d{3}$/.test(id) && Number(id) % 2 === 1 && Number(id) <= 48507
@@ -98,7 +104,7 @@ export const useView = defineStore('view', () => {
     contestId.value = (contests.find((c) => c.id === wanted) ?? contests[0])?.id ?? ''
     notice.value = contestId.value === wanted ? null : missing(wanted)
     if (!contest.value.geographies.includes(geography.value)) {
-      if (!election.value.vintage) notice.value = COUNTY_ONLY
+      if (!election.value.vintage) notice.value = countyOnly(election.value)
       unit.value = countyHere()
       geography.value = 'county'
     } else if (finest === 'precinct' && geography.value === 'county' && contest.value.geographies.includes('precinct')) {
@@ -142,7 +148,7 @@ export const useView = defineStore('view', () => {
     chamber.value = (known(q.ch, CHAMBERS) ?? 'none') as Overlay
     if (known(q.g, ['county', 'precinct']) === 'precinct') {
       if (contest.value.geographies.includes('precinct')) geography.value = finest = 'precinct'
-      else notice.value = COUNTY_ONLY
+      else notice.value = countyOnly(election.value)
     }
     if (typeof q.u === 'string' && fits(q.u)) unit.value = q.u
     else if (q.u !== undefined && geography.value === (q.g ?? 'county')) {

@@ -22,6 +22,8 @@ DISTRICTS: dict[Chamber, dict[int, int]] = {  # seats by first year of each appo
     "tx-senate": {1992: 31},
     "tx-house": {1992: 150},
 }
+# The state's own county returns, which are complete by definition.
+STATE_SOURCES = {"S7", "S11"}
 _SEAT_NAMES = {
     "chief": "Chief Justice",
     "presiding": "Presiding Judge",
@@ -63,7 +65,9 @@ def _write_results(paths: Paths, results: pd.DataFrame) -> None:
             "units": list(table.index),
             "votes": table.to_numpy().tolist(),
             "sources": sources,
-            "omitted_votes": 0 if sources == ["S7"] else missing.get((str(election), str(contest))),
+            "omitted_votes": 0
+            if STATE_SOURCES.issuperset(sources)
+            else missing.get((str(election), str(contest))),
         }
         folder = paths.publish / "results" / str(election) / str(contest)
         write_json(folder / f"{geography}.json", data)

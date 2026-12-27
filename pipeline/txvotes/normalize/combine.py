@@ -15,6 +15,7 @@ from txvotes.errors import StageError
 from txvotes.fetch import FetchConfig, SosElection, load_config
 from txvotes.lookups import load_yaml
 from txvotes.models import RESULT_COLUMNS
+from txvotes.normalize.canvass import read_canvass
 from txvotes.normalize.sos import SosRace, read_sos_race
 from txvotes.normalize.tlc import UnmappedParty, read_tlc
 from txvotes.paths import Paths
@@ -46,7 +47,8 @@ def combine(
     """`recent_totals` holds official totals for elections the state's site does not cover."""
     state = _concat([race.rows for race in races])
     precinct, state = _drop_lone_railroad_seat(precinct), _drop_lone_railroad_seat(state)
-    official = _sum_votes(state, _CANDIDATE).assign(source="S7").astype({"votes": "Int64"})
+    official = _sum_votes(state, [*_CANDIDATE, "source_id"])
+    official = official.rename(columns={"source_id": "source"}).astype({"votes": "Int64"})
     if recent_totals is not None:
         official = pd.concat([official, recent_totals], ignore_index=True)
     precinct = _use_full_names(_match_seats(precinct, official), official)
@@ -246,7 +248,12 @@ def _read_returns(raw: Path, vintage: str) -> tuple[pd.DataFrame, list[UnmappedP
 def normalize_all(paths: Paths, config: FetchConfig | None = None) -> None:
     """Write results, official totals, omitted votes and unmapped parties to the build folder."""
     unmapped: list[UnmappedParty] = []
-    races = read_state_races(paths.raw, config or load_config(), unmapped)
+    config = config or load_config()
+    races = read_state_races(paths.raw, config, unmapped)
+    for canvass in config.canvasses:
+        pdf = paths.raw / canvass.source_id / canvass.file
+        if pdf.exists():  # the synthetic dataset has none
+            races += read_canvass(pdf, canvass, unmapped)
     with ProcessPoolExecutor(max_workers=2) as pool:
         returns = list(pool.map(_read_returns, [paths.raw] * len(RETURNS), RETURNS))
     for _, found in returns:

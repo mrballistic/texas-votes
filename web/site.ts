@@ -13,7 +13,7 @@ export interface Page {
 export const PAGES: readonly Page[] = [
   {
     path: '/', file: 'index.html', title: NAME,
-    description: 'Texas election results from 1992 to 2024 on a 3D map. See how any county or precinct voted, and how that changed.',
+    description: 'Texas election results from 1992 to 2026 on a 3D map. See how any county or precinct voted, and how that changed.',
     image: '/share.png', alt: 'A 3D map of Texas counties at dusk. Color shows who won, and height shows votes cast.',
   },
   {
@@ -50,9 +50,9 @@ export function headOf({ path, title, description, image, alt }: Page): string {
     ['name', 'twitter:description', description], ['name', 'twitter:image', SITE + image], ['name', 'twitter:image:alt', alt],
   ]
   const about = path === '/' ? {
-    '@context': 'https://schema.org', '@type': 'Dataset', name: 'Texas election results, 1992 to 2024', url: SITE,
-    description: 'Texas election results by county from 1992 and by precinct from 1996, with estimates by congressional and legislative district. Unofficial; compiled from public records.',
-    isAccessibleForFree: true, temporalCoverage: '1992/2024', spatialCoverage: { '@type': 'Place', name: 'Texas, United States' },
+    '@context': 'https://schema.org', '@type': 'Dataset', name: 'Texas election results, 1992 to 2026', url: SITE,
+    description: 'Texas election results by county from 1992 and by precinct from 1996 to 2024, with estimates by congressional and legislative district. Unofficial; compiled from public records.',
+    isAccessibleForFree: true, temporalCoverage: '1992/2026', spatialCoverage: { '@type': 'Place', name: 'Texas, United States' },
     keywords: ['Texas', 'elections', 'precinct', 'county', 'redistricting'],
     distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}/data/manifest.json` }],
   } : null

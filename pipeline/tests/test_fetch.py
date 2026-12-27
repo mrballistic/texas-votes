@@ -8,7 +8,15 @@ import httpx
 import pytest
 
 from txvotes.errors import StageError
-from txvotes.fetch import CkanFile, FetchConfig, SosElection, UrlFile, fetch_all, load_config
+from txvotes.fetch import (
+    CanvassFile,
+    CkanFile,
+    FetchConfig,
+    SosElection,
+    UrlFile,
+    fetch_all,
+    load_config,
+)
 from txvotes.paths import Paths
 
 
@@ -118,6 +126,17 @@ def test_error_page_instead_of_zip_is_rejected(tmp_path: Path) -> None:
     assert not list((tmp_path / "raw" / "S8").glob("*"))
 
 
+def test_a_canvass_must_be_a_pdf(tmp_path: Path) -> None:
+    canvass = CanvassFile(
+        source_id="S11", url="https://x.test/c", file="c.pdf", date="2026-11-03", type="general"
+    )
+    config = FetchConfig(canvasses=[canvass])
+    raw = Server(lambda _: httpx.Response(200, content=b"%PDF-1.6")).fetch(tmp_path, config)
+    assert (raw / "S11" / "c.pdf").exists()
+    with pytest.raises(StageError, match="S11"):
+        Server(lambda _: httpx.Response(200, text="<html>")).fetch(tmp_path / "2", config)
+
+
 SELECT = """<OPTION value="62" SELECTED>President/Vice-President
 <OPTION value="100">Member, State Board of Education, District 1
 <OPTION value="116">State Senator, District 2
@@ -153,5 +172,6 @@ def test_shipped_config_is_valid() -> None:
     config = load_config()
     assert {f.source_id for f in config.ckan} == {"S1", "S2", "S10"}
     assert {e.date[:4] for e in config.sos} == {str(y) for y in [1992, 1993, *range(1994, 2019, 2)]}
-    files = [(f.source_id, f.file) for f in [*config.ckan, *config.urls]]
+    files = [(f.source_id, f.file) for f in [*config.ckan, *config.urls, *config.canvasses]]
+    assert [c.election_id for c in config.canvasses] == ["2026-11-03_general"]
     assert len(files) == len(set(files))

@@ -1,7 +1,7 @@
 {
   "name": "Texas Votes Atlas",
   "short_name": "Texas Votes",
-  "description": "Texas election results from 1992 to 2024 on a 3D map.",
+  "description": "Texas election results from 1992 to 2026 on a 3D map.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -8,10 +8,12 @@ labels:
   LIB: LIB
   G: GRN
   GRN: GRN
+  GRE: GRN
   I: IND
   IND: IND
   W: WRI
   W-I: WRI
+  WRI: WRI
   # 2006 special elections: Constitution Party
   C: OTH
   # Socialist Workers

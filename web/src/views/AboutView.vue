@@ -39,7 +39,7 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
 
     <section id="counting">
       <h2>Where the votes come from</h2>
-      <p>County results for 1992 to 2010 come from the Texas Secretary of State. From 2012 on, they are the sum of the Texas Legislative Council’s precinct returns, with the state’s own county figures for races the council left out.</p>
+      <p>County results for 1992 to 2010 come from the Texas Secretary of State. From 2012 on, they are the sum of the Texas Legislative Council’s precinct returns, with the state’s own county figures for races the council left out. For November 2026, they come from the state’s signed canvass. The council has not published 2026 precinct results yet.</p>
       <p><strong>Older precinct figures are estimates.</strong> The council reports 1996 to 2010 elections on 2010 precinct lines, and 2012 to 2024 elections on 2024 lines. When precincts changed in between, it moved the votes to the later lines.</p>
       <p><strong>Precinct files before 2008 leave out many minor-party votes:</strong> up to 2.7% for President, Governor and US Senator, and up to 6% in other contests. County results include them. The results panel says so wherever the gap passes half a percent.</p>
       <p>A precinct’s chart over time follows the 2024 precinct. For earlier elections, it uses the older precinct that contained the center of today’s.</p>
@@ -50,7 +50,7 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
       <h2>District estimates</h2>
       <p>To run an election through a set of districts, each precinct’s votes go to the district that contains it. When a line cuts through a precinct, its votes are split by land area. That assumes voters are spread evenly across the precinct, which is roughly right for small city precincts and less so for large rural ones.</p>
       <p>These are statewide races counted by district. They are not the results of the district’s own elections, where the candidates were different.</p>
-      <p>Elections before 1996 have county results only. They can be computed only for a plan that keeps every county whole, and nearly every Texas plan splits some. Texas Senate and Texas House plans used before 2012 have no digital boundaries here.</p>
+      <p>Elections before 1996, and 2026 so far, have county results only. They can be computed only for a plan that keeps every county whole, and nearly every Texas plan splits some. Texas Senate and Texas House plans used before 2012 have no digital boundaries here.</p>
     </section>
 
     <section id="checks">
