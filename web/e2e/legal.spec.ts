@@ -80,6 +80,7 @@ for (const path of ['/', '/districts', '/about']) {
     const footer = page.getByRole('contentinfo')
     await expect(footer).toContainText(/© \d{4} Todd Greco/)
     await expect(footer).toContainText(/Version \d+\.\d+\.\d+, build \w+/)
+    await expect(footer.getByRole('link', { name: 'Oregon Votes Atlas' })).toHaveAttribute('href', 'https://oregonvotes.mrballistic.com/')
     // The page can still be growing as its data arrives.
     await expect(async () => {
       await footer.scrollIntoViewIfNeeded()

@@ -1,7 +1,7 @@
 {
   "name": "texas-votes-web",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "author": "Todd Greco <mrballistic@gmail.com>",
   "type": "module",
   "engines": {
