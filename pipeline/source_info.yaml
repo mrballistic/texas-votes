@@ -29,6 +29,11 @@ GAZ:
   url: https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html
   years: City names and locations
   terms: Public domain
+COAST:
+  name: US Census Bureau 2024 cartographic boundaries
+  url: https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html
+  years: Gulf shoreline used to trim the map
+  terms: Public domain
 FEC:
   name: Federal Election Commission official results
   url: https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/

@@ -1,20 +1,30 @@
 # Texas Votes Atlas
 
 Texas election results from 1992 to 2024, by county and precinct, with every district plan
-used along the way. This repository holds the data pipeline; the web application is next.
+used along the way. Counties and precincts stand as blocks on a 3D map: color is who won and
+by how much, and height is votes cast.
+
+- **Explore** finds your county by name and plays any contest through 32 years of elections, down to the precinct.
+- **Districts** runs a statewide race through one or two sets of district lines and scores them.
+- **Sources and methods** lists where every number comes from and how it checks out.
+
+It works with a mouse, a keyboard, or touch: drag to move, pinch to zoom, twist to turn, and
+slide two fingers up or down to tilt. Back undoes your last choice.
 
 Unofficial. For official results, see the Texas Secretary of State.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and [tippecanoe](https://github.com/felt/tippecanoe)
-2.79 or newer.
+You need [uv](https://docs.astral.sh/uv/), Node 26 and
+[tippecanoe](https://github.com/felt/tippecanoe) 2.79 or newer.
 
 ```bash
-make setup      # install Python packages
+make setup      # install Python and Node packages, and browsers for the tests
 make fixtures   # build a small synthetic dataset, no downloads
 make data       # download about 420 MB and build the real dataset in about 3 minutes
-make check      # lint, types and tests
+make dev        # serve the site with the real dataset
+make build      # write the site to web/dist
+make check      # lint, types, tests and browser tests; run `make fixtures` first
 ```
 
 `make data` runs `fetch`, `normalize`, `geo`, `allocate`, `metrics`, `validate` and `publish`
@@ -30,6 +40,22 @@ own exit code:
 | 6 | Totals do not match official results, or results do not match the map |
 | 7 | A published file is over 1.5 MB |
 
+## Release it
+
+The app deploys when a version tag reaches GitHub. The tag must match `web/package.json` and sit on `main`:
+
+```bash
+cd web && npm version minor --no-git-tag-version   # then commit, merge to main and push
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The workflow runs every check, builds, uploads over a key that can write to one folder, checks the
+live site and publishes a GitHub release. Data is too large for that, so it goes up separately from
+the machine that built it, with `make deploy-data` (settings in `deploy/.env`, see `deploy/.env.example`).
+
+A new server needs `deploy/setup_server.sh` once, as root, and a certificate. GitHub needs a `production`
+environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST` and `DEPLOY_USER`.
+
 ## Sources
 
 | Source | Used for |
@@ -37,7 +63,7 @@ own exit code:
 | Texas Legislative Council | Precinct returns from 1996, precinct shapes, district plans from 2012 |
 | Texas Secretary of State | County returns from 1992 to 2010, official totals to 2018 |
 | UCLA congressional district shapefiles (Lewis, DeVine, Pitcher and Martis) | Congressional plans used from 1992 to 2010 |
-| US Census Bureau Gazetteer | City names and locations |
+| US Census Bureau | City names and locations, Gulf shoreline |
 | Federal Election Commission | Official totals for 2020 and 2024 |
 
 ## Know before you cite
@@ -56,7 +82,7 @@ own exit code:
 
 ## Last full build
 
-Built 2026-12-26: 49 elections in 4,497 files, about 200 MB. Of 74 candidate totals
+Built 2026-12-26: 49 elections in 5,020 files, about 275 MB. Of 74 candidate totals
 checked against official results, 68 are within 0.1%, and the median difference is
 0.020%. The differences over 0.5% are all write-in candidates.
 

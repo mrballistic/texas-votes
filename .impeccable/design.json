@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T00:29:33Z",
+  "title": "Design System: Texas Votes Atlas",
+  "extensions": {
+    "colorMeta": {
+      "dusk-ink": {
+        "role": "neutral",
+        "displayName": "Dusk ink",
+        "canonical": "#f4effb",
+        "tonalRamp": [
+          "#0c0a0e",
+          "#26242a",
+          "#444049",
+          "#635f69",
+          "#84808a",
+          "#a7a3ac",
+          "#cac8ce",
+          "#efeef0"
+        ]
+      },
+      "dusk-ink-soft": {
+        "role": "neutral",
+        "displayName": "Dusk soft ink",
+        "canonical": "#c5b9dd",
+        "tonalRamp": [
+          "#0d0815",
+          "#282036",
+          "#463c58",
+          "#665b7a",
+          "#877c9c",
+          "#a9a0bc",
+          "#ccc5d9",
+          "#efedf4"
+        ]
+      },
+      "dusk-sky-ink": {
+        "role": "neutral",
+        "displayName": "Dusk sky ink",
+        "canonical": "#fff6ee",
+        "tonalRamp": [
+          "#0d0b08",
+          "#29241f",
+          "#47413b",
+          "#676059",
+          "#88817a",
+          "#aaa49e",
+          "#cdc8c4",
+          "#f0eeec"
+        ]
+      },
+      "dusk-panel": {
+        "role": "neutral",
+        "displayName": "Dusk panel",
+        "canonical": "#231a42",
+        "tonalRamp": [
+          "#0b0819",
+          "#251f3e",
+          "#423b64",
+          "#615a88",
+          "#827ba9",
+          "#a49fc8",
+          "#c8c5e2",
+          "#eeedf7"
+        ]
+      },
+      "dusk-panel-raised": {
+        "role": "neutral",
+        "displayName": "Dusk raised panel",
+        "canonical": "#30255a",
+        "tonalRamp": [
+          "#0b071d",
+          "#251d45",
+          "#42396c",
+          "#605892",
+          "#8179b3",
+          "#a39ed1",
+          "#c8c4e8",
+          "#eeedfa"
+        ]
+      },
+      "dusk-line": {
+        "role": "neutral",
+        "displayName": "Dusk line",
+        "canonical": "#483a70",
+        "tonalRamp": [
+          "#0d061c",
+          "#271d43",
+          "#45386a",
+          "#64578f",
+          "#8578b1",
+          "#a79dcf",
+          "#cac4e7",
+          "#efedf9"
+        ]
+      },
+      "dusk-go": {
+        "role": "primary",
+        "displayName": "Dusk sunset gold",
+        "canonical": "#ffc65c",
+        "tonalRamp": [
+          "#120900",
+          "#322202",
+          "#573d01",
+          "#7f5a01",
+          "#a97902",
+          "#c99d4d",
+          "#e3c591",
+          "#f8eddb"
+        ]
+      },
+      "dusk-go-ink": {
+        "role": "neutral",
+        "displayName": "Dusk ink on gold",
+        "canonical": "#2a1408",
+        "tonalRamp": [
+          "#130804",
+          "#322017",
+          "#543c30",
+          "#765a4d",
+          "#977c6e",
+          "#b89f93",
+          "#d6c5bc",
+          "#f3edea"
+        ]
+      },
+      "dusk-link": {
+        "role": "primary",
+        "displayName": "Dusk link",
+        "canonical": "#ffd58a",
+        "tonalRamp": [
+          "#120900",
+          "#322201",
+          "#563d04",
+          "#7e5a07",
+          "#a17c34",
+          "#c0a067",
+          "#dcc69f",
+          "#f5ede0"
+        ]
+      },
+      "dusk-strip-1": {
+        "role": "secondary",
+        "displayName": "Dusk timeline start",
+        "canonical": "#c98bd0",
+        "tonalRamp": [
+          "#160219",
+          "#39103e",
+          "#5d2964",
+          "#814788",
+          "#a36aa9",
+          "#c291c8",
+          "#debbe2",
+          "#f6eaf7"
+        ]
+      },
+      "dusk-strip-2": {
+        "role": "secondary",
+        "displayName": "Dusk timeline middle",
+        "canonical": "#ffa585",
+        "tonalRamp": [
+          "#1b0300",
+          "#441200",
+          "#702809",
+          "#974629",
+          "#ba6a4d",
+          "#d89178",
+          "#efbcaa",
+          "#fceae4"
+        ]
+      },
+      "dusk-alarm": {
+        "role": "secondary",
+        "displayName": "Dusk alarm text",
+        "canonical": "#ff9c93",
+        "tonalRamp": [
+          "#1f0001",
+          "#48090a",
+          "#722220",
+          "#9a413c",
+          "#bd655e",
+          "#db8d86",
+          "#f1b9b3",
+          "#fee9e7"
+        ]
+      },
+      "dusk-dem-0": {
+        "role": "data",
+        "displayName": "Dusk Democratic lead, under 5 points",
+        "canonical": "#3e4d92",
+        "tonalRamp": [
+          "#000923",
+          "#3e4d92",
+          "#3f69c4",
+          "#3f86ee",
+          "#4da2ff",
+          "#7cc0ff",
+          "#a9cbfe",
+          "#e5effe"
+        ]
+      },
+      "dusk-dem-1": {
+        "role": "data",
+        "displayName": "Dusk Democratic lead, 5 to 15 points",
+        "canonical": "#3f69c4",
+        "tonalRamp": [
+          "#000923",
+          "#3e4d92",
+          "#3f69c4",
+          "#3f86ee",
+          "#4da2ff",
+          "#7cc0ff",
+          "#a9cbfe",
+          "#e5effe"
+        ]
+      },
+      "dusk-dem-2": {
+        "role": "data",
+        "displayName": "Dusk Democratic lead, 15 to 30 points",
+        "canonical": "#3f86ee",
+        "tonalRamp": [
+          "#000923",
+          "#3e4d92",
+          "#3f69c4",
+          "#3f86ee",
+          "#4da2ff",
+          "#7cc0ff",
+          "#a9cbfe",
+          "#e5effe"
+        ]
+      },
+      "dusk-dem-3": {
+        "role": "data",
+        "displayName": "Dusk Democratic lead, 30 to 50 points",
+        "canonical": "#4da2ff",
+        "tonalRamp": [
+          "#000923",
+          "#3e4d92",
+          "#3f69c4",
+          "#3f86ee",
+          "#4da2ff",
+          "#7cc0ff",
+          "#a9cbfe",
+          "#e5effe"
+        ]
+      },
+      "dusk-dem-4": {
+        "role": "data",
+        "displayName": "Dusk Democratic lead, 50 points or more",
+        "canonical": "#7cc0ff",
+        "tonalRamp": [
+          "#000923",
+          "#3e4d92",
+          "#3f69c4",
+          "#3f86ee",
+          "#4da2ff",
+          "#7cc0ff",
+          "#a9cbfe",
+          "#e5effe"
+        ]
+      },
+      "dusk-rep-0": {
+        "role": "data",
+        "displayName": "Dusk Republican lead, under 5 points",
+        "canonical": "#5c2f50",
+        "tonalRamp": [
+          "#1e0004",
+          "#5c2f50",
+          "#86304e",
+          "#b2344a",
+          "#e0434d",
+          "#ff5b54",
+          "#fdb2b7",
+          "#ffe8e9"
+        ]
+      },
+      "dusk-rep-1": {
+        "role": "data",
+        "displayName": "Dusk Republican lead, 5 to 15 points",
+        "canonical": "#86304e",
+        "tonalRamp": [
+          "#1e0004",
+          "#5c2f50",
+          "#86304e",
+          "#b2344a",
+          "#e0434d",
+          "#ff5b54",
+          "#fdb2b7",
+          "#ffe8e9"
+        ]
+      },
+      "dusk-rep-2": {
+        "role": "data",
+        "displayName": "Dusk Republican lead, 15 to 30 points",
+        "canonical": "#b2344a",
+        "tonalRamp": [
+          "#1e0004",
+          "#5c2f50",
+          "#86304e",
+          "#b2344a",
+          "#e0434d",
+          "#ff5b54",
+          "#fdb2b7",
+          "#ffe8e9"
+        ]
+      },
+      "dusk-rep-3": {
+        "role": "data",
+        "displayName": "Dusk Republican lead, 30 to 50 points",
+        "canonical": "#e0434d",
+        "tonalRamp": [
+          "#1e0004",
+          "#5c2f50",
+          "#86304e",
+          "#b2344a",
+          "#e0434d",
+          "#ff5b54",
+          "#fdb2b7",
+          "#ffe8e9"
+        ]
+      },
+      "dusk-rep-4": {
+        "role": "data",
+        "displayName": "Dusk Republican lead, 50 points or more",
+        "canonical": "#ff5b54",
+        "tonalRamp": [
+          "#1e0004",
+          "#5c2f50",
+          "#86304e",
+          "#b2344a",
+          "#e0434d",
+          "#ff5b54",
+          "#fdb2b7",
+          "#ffe8e9"
+        ]
+      },
+      "dusk-no-data": {
+        "role": "data",
+        "displayName": "Dusk no votes",
+        "canonical": "#4b4460",
+        "tonalRamp": [
+          "#0c0914",
+          "#262135",
+          "#443d57",
+          "#635c79",
+          "#847d9b",
+          "#a7a1bb",
+          "#cac6d9",
+          "#efedf4"
+        ]
+      },
+      "dusk-tie": {
+        "role": "data",
+        "displayName": "Dusk tie",
+        "canonical": "#8d84a6",
+        "tonalRamp": [
+          "#0c0915",
+          "#272136",
+          "#453d59",
+          "#645b7b",
+          "#857d9d",
+          "#a7a0bc",
+          "#cbc6da",
+          "#efedf4"
+        ]
+      },
+      "day-ink": {
+        "role": "neutral",
+        "displayName": "Day ink",
+        "canonical": "#22183d",
+        "tonalRamp": [
+          "#0c0818",
+          "#26203c",
+          "#433b61",
+          "#635a85",
+          "#837ba6",
+          "#a69fc5",
+          "#cac5e0",
+          "#eeedf7"
+        ]
+      },
+      "day-ink-soft": {
+        "role": "neutral",
+        "displayName": "Day soft ink",
+        "canonical": "#5a4d78",
+        "tonalRamp": [
+          "#0d0818",
+          "#281f3c",
+          "#463a61",
+          "#665984",
+          "#877aa6",
+          "#a99ec5",
+          "#cbc4e0",
+          "#efedf7"
+        ]
+      },
+      "day-sky-ink": {
+        "role": "neutral",
+        "displayName": "Day sky ink",
+        "canonical": "#1b1238",
+        "tonalRamp": [
+          "#0b0819",
+          "#25203e",
+          "#423b63",
+          "#615a87",
+          "#817ca8",
+          "#a49fc7",
+          "#c8c5e1",
+          "#eeedf7"
+        ]
+      },
+      "day-panel": {
+        "role": "neutral",
+        "displayName": "Day panel",
+        "canonical": "#fdfbff",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262427",
+          "#434144",
+          "#626064",
+          "#838185",
+          "#a6a4a7",
+          "#cac8cb",
+          "#efeeef"
+        ]
+      },
+      "day-panel-raised": {
+        "role": "neutral",
+        "displayName": "Day raised panel",
+        "canonical": "#f1ebf8",
+        "tonalRamp": [
+          "#0c0a0e",
+          "#27232b",
+          "#444049",
+          "#645f6a",
+          "#85808b",
+          "#a7a3ad",
+          "#cbc7ce",
+          "#efeef0"
+        ]
+      },
+      "day-line": {
+        "role": "neutral",
+        "displayName": "Day line",
+        "canonical": "#d9d2e6",
+        "tonalRamp": [
+          "#0c0a10",
+          "#27232e",
+          "#443f4e",
+          "#645e6f",
+          "#857f90",
+          "#a7a2b1",
+          "#cbc7d2",
+          "#efeef1"
+        ]
+      },
+      "day-go": {
+        "role": "primary",
+        "displayName": "Day sunset gold",
+        "canonical": "#ffb648",
+        "tonalRamp": [
+          "#130900",
+          "#352000",
+          "#5b3a02",
+          "#845703",
+          "#af7505",
+          "#d19947",
+          "#e9c28e",
+          "#faecda"
+        ]
+      },
+      "day-go-ink": {
+        "role": "neutral",
+        "displayName": "Day ink on gold",
+        "canonical": "#2a1405",
+        "tonalRamp": [
+          "#130804",
+          "#322015",
+          "#543c2d",
+          "#765b49",
+          "#977c6b",
+          "#b8a091",
+          "#d7c5bb",
+          "#f3ede9"
+        ]
+      },
+      "day-link": {
+        "role": "primary",
+        "displayName": "Day link",
+        "canonical": "#5a2a9c",
+        "tonalRamp": [
+          "#100027",
+          "#2f055c",
+          "#4f218b",
+          "#6f42b5",
+          "#8f68d7",
+          "#af91f1",
+          "#cfbdfd",
+          "#f0ebff"
+        ]
+      },
+      "day-strip-1": {
+        "role": "secondary",
+        "displayName": "Day timeline start",
+        "canonical": "#b9a6ee",
+        "tonalRamp": [
+          "#0e051e",
+          "#291a47",
+          "#47356f",
+          "#675495",
+          "#8876b7",
+          "#a99bd4",
+          "#ccc2eb",
+          "#efecfb"
+        ]
+      },
+      "day-strip-2": {
+        "role": "secondary",
+        "displayName": "Day timeline middle",
+        "canonical": "#ffb49a",
+        "tonalRamp": [
+          "#1b0300",
+          "#411505",
+          "#692f1a",
+          "#8e4d36",
+          "#b16f58",
+          "#cf9581",
+          "#e8beb0",
+          "#faebe6"
+        ]
+      },
+      "day-alarm": {
+        "role": "secondary",
+        "displayName": "Day alarm text",
+        "canonical": "#a3182f",
+        "tonalRamp": [
+          "#1f0003",
+          "#4b020f",
+          "#7d0920",
+          "#ad2537",
+          "#d25159",
+          "#ef7f82",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-dem-0": {
+        "role": "data",
+        "displayName": "Day Democratic lead, under 5 points",
+        "canonical": "#b0bff0",
+        "tonalRamp": [
+          "#01042d",
+          "#143a9f",
+          "#2b57c9",
+          "#5078de",
+          "#809be8",
+          "#b0bff0",
+          "#b0c9fe",
+          "#e7effe"
+        ]
+      },
+      "day-dem-1": {
+        "role": "data",
+        "displayName": "Day Democratic lead, 5 to 15 points",
+        "canonical": "#809be8",
+        "tonalRamp": [
+          "#01042d",
+          "#143a9f",
+          "#2b57c9",
+          "#5078de",
+          "#809be8",
+          "#b0bff0",
+          "#b0c9fe",
+          "#e7effe"
+        ]
+      },
+      "day-dem-2": {
+        "role": "data",
+        "displayName": "Day Democratic lead, 15 to 30 points",
+        "canonical": "#5078de",
+        "tonalRamp": [
+          "#01042d",
+          "#143a9f",
+          "#2b57c9",
+          "#5078de",
+          "#809be8",
+          "#b0bff0",
+          "#b0c9fe",
+          "#e7effe"
+        ]
+      },
+      "day-dem-3": {
+        "role": "data",
+        "displayName": "Day Democratic lead, 30 to 50 points",
+        "canonical": "#2b57c9",
+        "tonalRamp": [
+          "#01042d",
+          "#143a9f",
+          "#2b57c9",
+          "#5078de",
+          "#809be8",
+          "#b0bff0",
+          "#b0c9fe",
+          "#e7effe"
+        ]
+      },
+      "day-dem-4": {
+        "role": "data",
+        "displayName": "Day Democratic lead, 50 points or more",
+        "canonical": "#143a9f",
+        "tonalRamp": [
+          "#01042d",
+          "#143a9f",
+          "#2b57c9",
+          "#5078de",
+          "#809be8",
+          "#b0bff0",
+          "#b0c9fe",
+          "#e7effe"
+        ]
+      },
+      "day-rep-0": {
+        "role": "data",
+        "displayName": "Day Republican lead, under 5 points",
+        "canonical": "#f0b5b5",
+        "tonalRamp": [
+          "#1e0003",
+          "#9c1530",
+          "#c5303f",
+          "#da5a61",
+          "#e88a8c",
+          "#f0b5b5",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-rep-1": {
+        "role": "data",
+        "displayName": "Day Republican lead, 5 to 15 points",
+        "canonical": "#e88a8c",
+        "tonalRamp": [
+          "#1e0003",
+          "#9c1530",
+          "#c5303f",
+          "#da5a61",
+          "#e88a8c",
+          "#f0b5b5",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-rep-2": {
+        "role": "data",
+        "displayName": "Day Republican lead, 15 to 30 points",
+        "canonical": "#da5a61",
+        "tonalRamp": [
+          "#1e0003",
+          "#9c1530",
+          "#c5303f",
+          "#da5a61",
+          "#e88a8c",
+          "#f0b5b5",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-rep-3": {
+        "role": "data",
+        "displayName": "Day Republican lead, 30 to 50 points",
+        "canonical": "#c5303f",
+        "tonalRamp": [
+          "#1e0003",
+          "#9c1530",
+          "#c5303f",
+          "#da5a61",
+          "#e88a8c",
+          "#f0b5b5",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-rep-4": {
+        "role": "data",
+        "displayName": "Day Republican lead, 50 points or more",
+        "canonical": "#9c1530",
+        "tonalRamp": [
+          "#1e0003",
+          "#9c1530",
+          "#c5303f",
+          "#da5a61",
+          "#e88a8c",
+          "#f0b5b5",
+          "#feb2b2",
+          "#fee9e8"
+        ]
+      },
+      "day-no-data": {
+        "role": "data",
+        "displayName": "Day no votes",
+        "canonical": "#c9c2d3",
+        "tonalRamp": [
+          "#0c0a10",
+          "#27232d",
+          "#453f4c",
+          "#645e6d",
+          "#857f8e",
+          "#a8a2af",
+          "#cbc7d0",
+          "#efeef1"
+        ]
+      },
+      "day-tie": {
+        "role": "data",
+        "displayName": "Day tie",
+        "canonical": "#847a99",
+        "tonalRamp": [
+          "#0d0914",
+          "#282135",
+          "#453d57",
+          "#655b79",
+          "#867d9a",
+          "#a8a0ba",
+          "#cbc6d8",
+          "#efedf4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Contest name and page titles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Place name in the results panel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings."
+      },
+      "year": {
+        "displayName": "Year",
+        "purpose": "Current election on the timeline."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Vote shares in the results panel."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, selects and segmented controls."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Notes, sources and legends."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "arrive",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Interface movement: starts fast, then settles."
+      },
+      {
+        "name": "sunset",
+        "value": "900ms cubic-bezier(0.45, 0, 0.2, 1)",
+        "purpose": "Sky, ground, gold and timeline during a theme turn. Instant with reduced motion."
+      },
+      {
+        "name": "turn",
+        "value": "160ms linear 270ms",
+        "purpose": "Panel surfaces during a theme turn."
+      },
+      {
+        "name": "flip",
+        "value": "1ms linear 350ms",
+        "purpose": "Text color, halfway through the panel change."
+      },
+      {
+        "name": "opening",
+        "value": "1100ms, 1 - (1 - t)^3",
+        "purpose": "First tilt from flat to 3D. Instant with reduced motion."
+      },
+      {
+        "name": "rise",
+        "value": "800ms, 1 - (1 - t)^3",
+        "purpose": "Flat to 3D. Instant with reduced motion."
+      },
+      {
+        "name": "lay-flat",
+        "value": "600ms, 1 - (1 - t)^3",
+        "purpose": "3D to Flat. Instant with reduced motion."
+      },
+      {
+        "name": "morph",
+        "value": "900ms, 1 - (1 - t)^4",
+        "purpose": "Block height and color between elections, contests and themes. Instant with reduced motion."
+      },
+      {
+        "name": "sun",
+        "value": "900ms, t^2 * (3 - 2t)",
+        "purpose": "Shadow direction, shadow length and edge colors between themes. Instant with reduced motion."
+      },
+      {
+        "name": "fly",
+        "value": "1400ms",
+        "purpose": "Fly to a place, or reset the view. A jump with reduced motion."
+      },
+      {
+        "name": "bars",
+        "value": "700ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Result bars."
+      },
+      {
+        "name": "marker",
+        "value": "500ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Timeline marker; 140ms while dragging."
+      },
+      {
+        "name": "press",
+        "value": "120ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Buttons scale to 0.95."
+      },
+      {
+        "name": "stale-delay",
+        "value": "250ms",
+        "purpose": "Wait before old results dim. Kept with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "43.75em",
+        "purpose": "Below this, controls and legend leave the map."
+      },
+      {
+        "name": "header",
+        "value": "47.5em",
+        "purpose": "Below this, header links and headings shrink."
+      },
+      {
+        "name": "stacked",
+        "value": "60em",
+        "purpose": "Below this, the page scrolls instead of filling the window."
+      },
+      {
+        "name": "short",
+        "value": "(min-width: 60em) and (max-height: 60em)",
+        "purpose": "Compact results panel."
+      },
+      {
+        "name": "full",
+        "value": "80em",
+        "purpose": "From here, the full scene with a 380px panel."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Segmented control",
+      "kind": "button",
+      "refersTo": "segment",
+      "description": "Picks one of a few options. Gold marks the current one.",
+      "html": "<div class=\"ds-group\" role=\"group\" aria-label=\"View\"><button class=\"ds-seg\" type=\"button\" aria-pressed=\"true\">3D</button><button class=\"ds-seg\" type=\"button\" aria-pressed=\"false\">Flat</button></div>",
+      "css": ".ds-group { display: inline-flex; padding: 3px; border-radius: var(--radius); background: var(--panel); } .ds-seg { font-family: var(--font); min-height: 38px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 4px; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: scale 120ms var(--arrive); } .ds-seg:hover { background: var(--panel-raised); } .ds-seg[aria-pressed='true'] { background: var(--go); color: var(--go-ink); } .ds-seg:focus-visible { outline: 2px solid light-dark(#5a2a9c, #ffc65c); outline-offset: 2px; } .ds-seg:active { scale: 0.95; }"
+    },
+    {
+      "name": "Play button",
+      "kind": "button",
+      "refersTo": "play",
+      "description": "Steps through the elections. Not shown with reduced motion.",
+      "html": "<button class=\"ds-play\" type=\"button\" aria-label=\"Play through elections\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8,5.14V19.14L19,12.14L8,5.14Z\"/></svg></button>",
+      "css": ".ds-play { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--go-ink); color: var(--go); cursor: pointer; transition: scale 120ms var(--arrive); } .ds-play:hover { background: var(--go-ink); } .ds-play:focus-visible { outline: 2px solid var(--go-ink); outline-offset: 2px; } .ds-play:active { scale: 0.95; }"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "description": "A small action inside text or a panel.",
+      "html": "<button class=\"ds-text\" type=\"button\">View as table</button>",
+      "css": ".ds-text { font-family: var(--font); min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; } .ds-text:hover { color: var(--link); } .ds-text:focus-visible { outline: 2px solid light-dark(#5a2a9c, #ffc65c); outline-offset: 2px; } .ds-text:active { scale: 0.95; }"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "A native select with its arrow replaced.",
+      "html": "<label class=\"ds-select\"><select aria-label=\"District lines\"><option>No district lines</option><option>US House districts</option></select><svg class=\"ds-chev\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z\"/></svg></label>",
+      "css": ".ds-select { position: relative; display: inline-block; color: var(--ink); } .ds-select select { font-family: var(--font); appearance: none; min-height: 44px; padding: 0 38px 0 14px; border: 0; border-radius: var(--radius); background: var(--panel); color: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; } .ds-chev { position: absolute; right: 10px; top: 12px; pointer-events: none; } .ds-select select:hover { background: var(--panel); } .ds-select select:focus-visible { outline: 2px solid light-dark(#5a2a9c, #ffc65c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Header link",
+      "kind": "nav",
+      "description": "Lies on the sky. A 3px underline marks the current page.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" aria-current=\"page\">Explore</a><a href=\"#\">Districts</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 24px; padding: 0 14px; color: var(--sky-ink); background: var(--header-bg); } .ds-nav a { font-family: var(--font); padding: 10px 0; color: inherit; font-weight: 500; text-decoration: none; background: linear-gradient(currentcolor, currentcolor) 0 calc(100% - 6px) / 0 3px no-repeat; transition: background-size 250ms var(--arrive); } .ds-nav a:hover { background-size: 40% 3px; } .ds-nav a[aria-current='page'] { background-size: 100% 3px; } .ds-nav a:focus-visible { outline: 2px solid light-dark(#5a2a9c, #ffc65c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Result bar",
+      "kind": "custom",
+      "refersTo": "result-rail",
+      "description": "One candidate: name and share, a rail, then party and votes. The name and party carry the result without color.",
+      "html": "<div class=\"ds-bar\"><p class=\"ds-who\"><b>Candidate name</b><strong>54.1%</strong></p><div class=\"ds-rail\"><i style=\"transform: scaleX(0.541)\"></i></div><p class=\"ds-sub\">Democratic, 411,389 votes</p></div>",
+      "css": ".ds-bar { font-family: var(--font); color: var(--ink); } .ds-who { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; margin: 0; } .ds-who strong { font-size: 1.375rem; font-weight: 700; line-height: 1.2; } .ds-rail { height: 10px; margin: 4px 0; overflow: hidden; border-radius: 2px; background: var(--line); } .ds-rail i { display: block; height: 100%; transform-origin: left; background: light-dark(#2b57c9, #4da2ff); transition: transform 700ms var(--arrive); } .ds-sub { margin: 0; font-size: 0.8125rem; color: var(--ink-soft); }"
+    },
+    {
+      "name": "Results panel",
+      "kind": "card",
+      "refersTo": "place-panel",
+      "description": "The flat surface that holds a place and its results.",
+      "html": "<section class=\"ds-panel\"><h2>Statewide</h2><p>11,404,528 votes cast</p><p class=\"ds-note\">Not yet checked against an official statewide total.</p></section>",
+      "css": ".ds-panel { font-family: var(--font); width: var(--panel-width); max-width: 100%; box-sizing: border-box; padding: 22px 24px; border-radius: var(--radius); background: var(--panel); color: var(--ink); line-height: 1.5; } .ds-panel h2 { margin: 0; font-size: 1.75rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.015em; } .ds-panel p { margin: 4px 0 14px; } .ds-panel .ds-note { margin: 0; padding: 8px 10px; border-radius: 4px; background: var(--panel-raised); font-size: 0.875rem; }"
+    },
+    {
+      "name": "Map name",
+      "kind": "chip",
+      "refersTo": "map-name",
+      "description": "Names a block on the map. Districts add the winner’s party letter.",
+      "html": "<span class=\"ds-name\">23 R</span>",
+      "css": ".ds-name { font-family: var(--font); display: inline-block; padding: 1px 7px; border-radius: 3px; background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--ink); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }"
+    },
+    {
+      "name": "Timeline",
+      "kind": "custom",
+      "description": "The sunset strip that moves between elections.",
+      "html": "<div class=\"ds-strip\" role=\"slider\" tabindex=\"0\" aria-label=\"Election date\" aria-valuemin=\"1\" aria-valuemax=\"3\" aria-valuenow=\"3\" aria-valuetext=\"November 5, 2024, general election\"><i style=\"left: 12%\"></i><i style=\"left: 46%\"></i><span class=\"ds-now\"><b>2024</b></span></div>",
+      "css": ".ds-strip { font-family: var(--font); position: relative; height: 88px; background: linear-gradient(90deg, var(--strip-1), var(--strip-2) 45%, var(--go)); color: var(--go-ink); cursor: grab; } .ds-strip::before { content: ''; position: absolute; inset: 24px 0 auto; height: 3px; background: #2a14084d; } .ds-strip i { position: absolute; top: 17px; width: 3px; height: 17px; background: var(--go-ink); } .ds-now { position: absolute; left: 82%; top: 16px; width: 18px; height: 18px; margin-left: -9px; box-sizing: border-box; border: 4px solid #fff4e2; border-radius: 50%; background: var(--go-ink); } .ds-now b { position: absolute; top: 17px; left: 50%; transform: translateX(-50%); font-size: 1.875rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.02em; } .ds-strip:hover { cursor: grab; } .ds-strip:active { cursor: grabbing; } .ds-strip:focus-visible { outline: 2px solid var(--go-ink); outline-offset: -4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Marfa Light, Violet Sunset",
+    "overview": "Texas is a set of solid, matte blocks standing on open desert. Height is votes cast, and color is who won and by how much. A sky crosses the top of every page, and the content sits on the ground below it.\n\nDusk and day are one place at two hours, not a dark skin and a light skin. Dusk runs from indigo through magenta to a burning horizon over plum ground. Day is a lavender sky over pale pink sand. Changing the theme moves the light: sky, ground, shadow direction, shadow length and edge color travel together from one hour to the other.\n\nThe sky and the blocks carry the drama. Panels, controls and tables are flat, plain and quiet so that the results stay readable. The visitor's saved choice sets the hour; without one, the device's light or dark preference does.",
+    "keyCharacteristics": [
+      "One violet sunset sky, in two themes named dusk and day.",
+      "Extruded blocks with cast shadows; flat interface surfaces without them.",
+      "Red and blue reserved for the two main parties; gold for the current choice.",
+      "One typeface at several weights, with proportional figures.",
+      "Motion that settles quickly, and becomes an instant change when reduced motion is on."
+    ],
+    "rules": [
+      {
+        "name": "The Two Parties Rule",
+        "body": "The red and blue ramps mean Republican and Democratic. They never decorate, never mark a state, and never stand for a candidate in a primary or runoff.",
+        "section": "colors"
+      },
+      {
+        "name": "The Second Signal Rule",
+        "body": "Color never carries a party difference alone. Bars name the candidate and the party, tooltips add a party code, district names on the Districts page end in R or D, seat counts are written out, and the gap chart puts Republican advantage above the line and Democratic advantage below it. County and precinct blocks carry no mark of their own: the tooltip, the results panel and the data table name the winner. A new view needs a cue of its own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Even Hand Rule",
+        "body": "Neither party gets the stronger color. At step 3 the contrast of the two against the panel stays within a ratio of 1.6, and neighboring steps are separated by the same minimum for both parties. Tests hold both limits.",
+        "section": "colors"
+      },
+      {
+        "name": "The Plain Figures Rule",
+        "body": "Never turn on tabular figures (`tnum`). This typeface draws them as code-style digits, which look like another font. Columns of numbers align right and keep proportional figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sixteen Pixel Field Rule",
+        "body": "On touch screens, selects and inputs are at least 1rem, or an iPhone zooms the page when one takes focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The Own Ground Rule",
+        "body": "A name on the map stays on the ground it names. City names stand on top of their own blocks. County and district names lie on their own area, and appear only when that area is large enough on screen to hold them. A county name hides when a taller block would stand in front of it or under it. No name covers another name. On Explore, names also stay clear of the heading, the legend and the panel.",
+        "section": "layout"
+      },
+      {
+        "name": "The Clear Ground Rule",
+        "body": "Heading and legend sit straight on the ground while the state is framed. Once the visitor moves in and blocks can pass beneath them, both gain a panel surface at 94% opacity.",
+        "section": "layout"
+      },
+      {
+        "name": "The Thumb Rule",
+        "body": "On touch screens every control is at least 44px tall. With a mouse, dense controls may shrink: 38px for map controls, 36px for tabs and 32px for election types.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Sun Rule",
+        "body": "Light, shadow and edges come from the theme's one sun. Never light, shade or outline a block by hand.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat Panel Rule",
+        "body": "Panels, menus, dialogs and buttons cast no shadow. Use a surface tone or a 1px line.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the party ramps from `colors.ts` for any result, with step 3 for bars and lines.",
+      "Do give every party difference a name, letter or position as well as a color.",
+      "Do define every new color for both dusk and day, and keep text at a contrast of 4.5:1 or more on its surface.",
+      "Do use gold with `go-ink` for the current choice, and `go-ink` on the timeline.",
+      "Do say in words when numbers are estimates, unofficial or missing, next to the numbers.",
+      "Do make each new animation an instant change under `prefers-reduced-motion`, including movement started from script.",
+      "Do keep touch targets at 44px or more.",
+      "Do write in sentence case with curly quotes."
+    ],
+    "donts": [
+      "Don't use party red or blue for decoration, status, links or buttons.",
+      "Don't turn on tabular figures.",
+      "Don't add shadows to panels, menus or buttons. Cast shadows belong to blocks.",
+      "Don't tint the map's light or give one block its own light.",
+      "Don't change the height scale between elections.",
+      "Don't let a name on the map rest on ground it does not name.",
+      "Don't treat day as an inverted dusk. It has its own sun, sky and ramps.",
+      "Don't add a second typeface, outside fonts, basemap tiles or emoji."
+    ]
+  }
+}

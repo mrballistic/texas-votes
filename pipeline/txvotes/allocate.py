@@ -59,26 +59,28 @@ def split_units(weights: pd.DataFrame) -> list[str]:
 
 
 def allocate_votes(votes: pd.DataFrame, weights: pd.DataFrame) -> pd.DataFrame:
-    """District totals per contest and party."""
+    """District totals per contest and candidate."""
     if missing := set(votes["unit_id"]) - set(weights["unit_id"]):
         raise ValueError(f"units without district weights: {sorted(missing)[:5]}")
     joined = votes.merge(weights, on="unit_id")
     joined["votes"] = joined["votes"] * joined["weight"]
-    keys = [*_VOTE_KEYS, "district", "party"]
+    keys = [*_VOTE_KEYS, "district", "candidate", "party"]
     return joined.groupby(keys)["votes"].sum().reset_index()
 
 
-def index_votes(results: pd.DataFrame) -> pd.DataFrame:
-    """Party totals per unit for general-election contests used by charts and metrics."""
+def index_votes(results: pd.DataFrame, by: tuple[str, ...] = ("party",)) -> pd.DataFrame:
+    """Totals per unit, by party or as `by` says, for general contests in charts and metrics."""
     index_offices = [code for code, info in offices().items() if info.index]
     rows = results[(results["election_type"] == "general") & results["office"].isin(index_offices)]
-    keys = [*_VOTE_KEYS, "geography", "vintage", "unit_id", "party"]
+    keys = [*_VOTE_KEYS, "geography", "vintage", "unit_id", *by]
     return rows.groupby(keys, dropna=False)["votes"].sum().reset_index()
 
 
 def allocate_all(paths: Paths) -> None:
     """Write district votes, and which plan and election pairs can be computed."""
-    votes = index_votes(pd.read_parquet(paths.build / "results.parquet"))
+    results = pd.read_parquet(paths.build / "results.parquet")
+    # Candidates stay apart: two independents are rivals, not one party.
+    votes = index_votes(results, ("candidate", "party"))
     years = votes["election_id"].str[:4].astype(int)
     by_layer = {
         COUNTIES: votes[(years < FIRST_PRECINCT_YEAR) & (votes["geography"] == "county")],

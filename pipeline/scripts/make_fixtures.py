@@ -202,6 +202,13 @@ def _write_shapes(raw: Path) -> None:
             texas = {"STATENAME": ["Texas"] * len(shapes), "DISTRICT": numbers}
             _write_shapefile(raw / "S9" / f"districts{congress}.zip", texas, shapes)
 
+    corners = [(west, south) for _, west, south in COUNTIES.values()]
+    lows, highs = (
+        [min(c) for c in zip(*corners, strict=True)],
+        [max(c) + SIZE for c in zip(*corners, strict=True)],
+    )
+    _write_shapefile(raw / "COAST" / "states.zip", {"STUSPS": ["TX"]}, [box(*lows, *highs)])
+
 
 def _districts(shift: float) -> list[Polygon]:
     """Vertical strips of each county; the shift makes neighboring plans differ."""

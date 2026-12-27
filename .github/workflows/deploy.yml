@@ -1,0 +1,127 @@
+# Deploys the app when a version tag is pushed. The tag must be on main and match web/package.json,
+# and every check in ci.yml must pass on it first.
+#
+# Release: set "version" in web/package.json, merge to main, then
+#          git tag -a v<version> -m "..." && git push origin v<version>
+#
+# This ships the app only. The election data is built on the maintainer's machine from files that
+# are not in this repo, and goes up with `make deploy-data`.
+#
+# Secrets, in the `production` environment, which only v* tags may use:
+#   DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, DEPLOY_HOST, DEPLOY_USER
+# The server confines that key to rsync inside this site's folder.
+name: Deploy
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://texasvotes.mrballistic.com
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag is on main and matches the version
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main."; exit 1; }
+          expected="v$(node -p "require('./web/package.json').version")"
+          test "$GITHUB_REF_NAME" = "$expected" || { echo "::error::$GITHUB_REF_NAME does not match web/package.json ($expected)."; exit 1; }
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://texasvotes.mrballistic.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Build
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+      # Pages go last, once the files they name are there. Old files in assets/ stay, so a tab left open
+      # across a release still works. The data (uploaded separately) and certbot's folder are never touched.
+      - name: Upload
+        working-directory: web
+        run: |
+          rsync -rtz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude='/*.html' dist/ deploy-target:./
+          rsync -rtz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude=/assets/ --delete dist/ deploy-target:./
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+      - name: Check the live site
+        working-directory: web
+        run: |
+          check() { # path, status, start of content type
+            got=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "$SITE_URL$1")
+            echo "$1 -> $got"
+            case "$got" in "$2 $3"*) ;; *) echo "::error::$1 answered '$got', expected '$2 $3'."; exit 1 ;; esac
+          }
+          asset=$(grep -oE '/assets/[^"]+\.js' dist/index.html | head -n 1)
+          test -n "$asset"
+          curl -fsS "$SITE_URL/" -o "$RUNNER_TEMP/index.html"
+          grep -qF "$asset" "$RUNNER_TEMP/index.html" || { echo "::error::The live page is not this build."; exit 1; }
+          check "$asset" 200 text/javascript
+          check /districts 200 text/html
+          check /no-such-page 404 text/html
+          check /llms.txt 200 text/plain
+          check /data/no-such-file.json 404 ''
+          check /data/manifest.json 200 application/json
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create the GitHub release
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes

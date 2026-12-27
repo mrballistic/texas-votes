@@ -61,6 +61,7 @@ def test_votes_are_conserved() -> None:
             "contest_id": "president",
             "unit_id": ["a", "b", "a"],
             "party": ["DEM", "DEM", "REP"],
+            "candidate": ["DEM", "DEM", "REP"],
             "votes": [101, 7, 13],
         }
     )
@@ -80,6 +81,7 @@ def test_unit_without_weights_is_an_error() -> None:
             "contest_id": "c",
             "unit_id": ["zzz"],
             "party": ["DEM"],
+            "candidate": ["DEM"],
             "votes": [1],
         }
     )

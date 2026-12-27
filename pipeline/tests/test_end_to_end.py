@@ -35,6 +35,7 @@ def test_every_file_named_in_the_manifest_exists(first: Paths) -> None:
     manifest = json.loads((first.publish / "manifest.json").read_text())
     names = [v["pmtiles"] for v in manifest["vintages"]]
     names += [p["pmtiles"] for p in manifest["plans"] if p["pmtiles"]]
+    names += [f"geo/outlines/plan_{p['id']}.json" for p in manifest["plans"] if p["pmtiles"]]
     names += [
         f"results/{e['id']}/{c['id']}/{g}.json"
         for e in manifest["elections"]
@@ -42,7 +43,13 @@ def test_every_file_named_in_the_manifest_exists(first: Paths) -> None:
         for g in c["geographies"]
     ]
     names += [f"metrics/{p['id']}/index.json" for p in manifest["plans"]]
-    names += ["geo/counties.pmtiles", "geo/places.json", "coverage.json", "reconciliation.json"]
+    names += [
+        "geo/counties.pmtiles",
+        "geo/places.json",
+        "geo/outlines/counties.json",
+        "coverage.json",
+        "reconciliation.json",
+    ]
     assert [n for n in names if not (first.publish / n).exists()] == []
 
 

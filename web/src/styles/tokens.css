@@ -1,0 +1,57 @@
+/* Marfa light, violet sunset. Dusk and day are one place at two hours. */
+/* Registered so they fade with the sky when the theme changes, instead of jumping ahead of it. */
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ink-soft { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --sky-ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel-raised { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --link { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --go { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --strip-1 { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --strip-2 { syntax: '<color>'; inherits: true; initial-value: #808080; }
+:root {
+  --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --sunset: 900ms cubic-bezier(0.45, 0, 0.2, 1);
+  /* Panels turn over while the sky is halfway. Text switches in the middle of that, so it never fades through its own background. */
+  --turn: 160ms linear 270ms;
+  --flip: 1ms linear 350ms;
+  --radius: 6px;
+  --header: 64px;
+  --strip: 116px;
+  --panel-width: 380px;
+  transition: --ink var(--flip), --ink-soft var(--flip), --sky-ink var(--flip), --link var(--flip), --panel var(--turn), --panel-raised var(--turn), --line var(--turn), --go var(--sunset), --strip-1 var(--sunset), --strip-2 var(--sunset);
+}
+[data-theme='dusk'] {
+  color-scheme: dark;
+  --ink: #f4effb;
+  --ink-soft: #c5b9dd;
+  --sky-ink: #fff6ee;
+  --panel: #231a42;
+  --panel-raised: #30255a;
+  --line: #483a70;
+  --go: #ffc65c;
+  --go-ink: #2a1408;
+  --link: #ffd58a;
+  --strip-1: #c98bd0;
+  --strip-2: #ffa585;
+  --header-bg: linear-gradient(#170f3d, #2f1d66);
+  --alarm: #ff9c93;
+}
+[data-theme='day'] {
+  color-scheme: light;
+  --ink: #22183d;
+  --ink-soft: #5a4d78;
+  --sky-ink: #1b1238;
+  --panel: #fdfbff;
+  --panel-raised: #f1ebf8;
+  --line: #d9d2e6;
+  --go: #ffb648;
+  --go-ink: #2a1405;
+  --link: #5a2a9c;
+  --strip-1: #b9a6ee;
+  --strip-2: #ffb49a;
+  --header-bg: linear-gradient(#8b9ff0, #b3b3f4);
+  --alarm: #a3182f;
+}
