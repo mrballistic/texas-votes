@@ -536,6 +536,7 @@ test('two plans compare side by side', async ({ page }) => {
 test('sources and checks are listed', async ({ page }) => {
   await page.goto('/about')
   await expect(page.getByRole('link', { name: /Legislative Council election returns/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Oddities in the data' })).toBeVisible()
 })
 
 for (const path of ['/?u=48201', '/districts', '/about'])

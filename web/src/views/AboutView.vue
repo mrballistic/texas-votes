@@ -4,6 +4,7 @@ import TextPage from '@/components/TextPage.vue'
 import { useAsync } from '@/composables/useAsync'
 import { data } from '@/lib/data'
 import { formatDate, formatVotes } from '@/lib/format'
+import { ODDITIES } from '@/lib/oddities'
 
 const manifest = useAsync(() => data.manifest())
 const check = useAsync(() => data.reconciliation())
@@ -22,7 +23,7 @@ const missing = computed(() =>
 const difference = (pct: number): string =>
   Math.abs(pct) < 0.0005 ? '0%' : `${pct > 0 ? '+' : '−'}${Math.abs(pct).toFixed(3)}%`
 const sourceName = (id: string): string => manifest.value.value?.sources.find((s) => s.id === id)?.name ?? id
-const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes come from'], ['districts', 'District estimates'], ['checks', 'How the totals check out'], ['sources', 'Sources']] as const
+const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes come from'], ['districts', 'District estimates'], ['checks', 'How the totals check out'], ['sources', 'Sources'], ['oddities', 'Oddities in the data']] as const
 </script>
 
 <template>
@@ -40,7 +41,7 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
     <section id="counting">
       <h2>Where the votes come from</h2>
       <p>County results for 1992 to 2010 come from the Texas Secretary of State. From 2012 on, they are the sum of the Texas Legislative Council’s precinct returns, with the state’s own county figures for races the council left out. For 2026, they come from the state’s canvass of the March primaries, the May runoffs and the November election. The council has not published 2026 precinct results yet.</p>
-      <p><strong>Two 2022 totals differ from the state’s canvass on purpose.</strong> In Harris County, it gives the Republican for Supreme Court, Place 3, exactly 10,000 more votes than the precincts add up to. In Galveston County, it gives the Democrat for US House 14 exactly 5,000 fewer. Other races on the same ballots fit the precinct figures, so the map uses those.</p>
+      <p>Where the precinct returns and the state’s canvass disagree, the map uses the precincts. <a href="#oddities">Oddities in the data</a> lists the strangest cases.</p>
       <p><strong>Older precinct figures are estimates.</strong> The council reports 1996 to 2010 elections on 2010 precinct lines, and 2012 to 2024 elections on 2024 lines. When precincts changed in between, it moved the votes to the later lines.</p>
       <p><strong>Precinct files before 2008 leave out many minor-party votes:</strong> up to 2.7% for President, Governor and US Senator, and up to 6% in other contests. County results include them. The results panel says so wherever the gap passes half a percent.</p>
       <p>A precinct’s chart over time follows the 2024 precinct. For earlier elections, it uses the older precinct that contained the center of today’s.</p>
@@ -78,19 +79,31 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
       </template>
     </section>
 
-    <section id="sources">
-      <h2>Sources</h2>
-      <p v-if="manifest.failed.value" role="alert">The source list failed to load. <button type="button" class="retry" @click="manifest.retry">Retry</button></p>
-      <dl v-else>
-        <div v-for="s in manifest.value.value?.sources" :key="s.id">
-          <dt><a :href="s.url">{{ s.name }}</a></dt>
-          <dd>{{ s.years }}</dd>
-          <dd class="soft">{{ s.terms }}{{ s.retrieved ? `. Retrieved ${formatDate(s.retrieved)}` : '' }}</dd>
-        </div>
-      </dl>
-      <p class="soft">The code that builds this data is <a href="https://github.com/mrballistic/texas-votes">on GitHub</a>.
-        <template v-if="manifest.value.value">Data built {{ formatDate(manifest.value.value.build_date.slice(0, 10)) }}.</template></p>
-    </section>
+    <div class="pair">
+      <section id="sources">
+        <h2>Sources</h2>
+        <p v-if="manifest.failed.value" role="alert">The source list failed to load. <button type="button" class="retry" @click="manifest.retry">Retry</button></p>
+        <dl v-else>
+          <div v-for="s in manifest.value.value?.sources" :key="s.id">
+            <dt><a :href="s.url">{{ s.name }}</a></dt>
+            <dd>{{ s.years }}</dd>
+            <dd class="soft">{{ s.terms }}{{ s.retrieved ? `. Retrieved ${formatDate(s.retrieved)}` : '' }}</dd>
+          </div>
+        </dl>
+        <p class="soft">The code that builds this data is <a href="https://github.com/mrballistic/texas-votes">on GitHub</a>.
+          <template v-if="manifest.value.value">Data built {{ formatDate(manifest.value.value.build_date.slice(0, 10)) }}.</template></p>
+      </section>
+      <section id="oddities">
+        <h2>Oddities in the data</h2>
+        <p>Election records are made by people, and some have mistakes. These turned up while checking one source against another.</p>
+        <dl>
+          <div v-for="{ title, text } in ODDITIES" :key="title">
+            <dt>{{ title }}</dt>
+            <dd>{{ text }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
   </TextPage>
 </template>
 
@@ -104,5 +117,8 @@ thead th { font-weight: 600; }
 dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px 40px; margin-bottom: 28px; }
 dt { font-weight: 600; }
 dd { font-size: 0.9375rem; }
+#oddities dl { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#oddities dd { max-width: 60ch; line-height: 1.55; }
+@media (min-width: 60em) { .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; } }
 .retry { min-height: 44px; color: var(--link); text-decoration: underline; }
 </style>
