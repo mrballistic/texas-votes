@@ -299,7 +299,7 @@ export class GroundLayer implements CustomLayerInterface {
     gl.useProgram(drape.program)
     this.bind(gl, drape, group)
     const zoom = map.getZoom()
-    gl.uniform1f(drape.uniform('u_half'), Math.min(1.7, 0.75 + (zoom - 5) * 0.2) / (512 * 2 ** zoom))
+    gl.uniform1f(drape.uniform('u_half'), Math.min(1.1, 0.5 + (zoom - 5) * 0.12) / (512 * 2 ** zoom))
     gl.uniform1f(drape.uniform('u_top'), Math.max(top * 1.01, 1000 * mercatorMeter(31)))
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, group.votes.length)
 
