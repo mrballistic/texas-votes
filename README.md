@@ -64,29 +64,31 @@ environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOS
 | Texas Secretary of State | County returns from 1992 to 2010 and for 2026, official totals to 2018 |
 | UCLA congressional district shapefiles (Lewis, DeVine, Pitcher and Martis) | Congressional plans used from 1992 to 2010 |
 | US Census Bureau | City names and locations, Gulf shoreline |
-| Federal Election Commission | Official totals for 2020 and 2024 |
+| Federal Election Commission | Official totals for 2020 and for President in 2024 |
+| Texas Senate Journal | Official totals for Governor in 2022 |
+| Clerk of the US House | Official totals for US Senate in 2024 |
+| OpenElections | Copies of the state’s 2026 primary canvass |
 
 ## Know before you cite
 
 - **Precinct results are restated.** The Legislative Council reports 1996 to 2010 elections on
   2010 precinct lines and 2012 to 2024 elections on 2024 lines. Older figures are estimates.
-- **2026 is by county only.** It comes from the state’s signed canvass of the November election. The
-  Legislative Council has not published 2026 precinct results, and the 2026 primaries and runoffs
-  are not included.
+- **2026 is by county only.** It comes from the state’s canvass of the March primaries and the
+  November election. The Legislative Council has not published 2026 precinct results, and the May
+  runoffs are not included.
 - **Precinct files before 2008 leave out many minor-party votes**, up to 2.7%
   for President, Governor and US Senator and up to 6% in other contests. County results include them.
 - **District totals are estimates.** A precinct split between districts is divided by land area.
 - **Nine US House races are missing** because no source here has them: districts 6, 11, 25 and
   31 in 2022, and districts 1, 9, 11, 13 and 20 in 2024. The manifest lists them.
-- **Two contests have no official check yet:** Governor in 2022 and US Senate in 2024.
 - Texas Senate and Texas House plans used before 2012 have no digital boundaries here.
 
 `data/publish/reconciliation.json` lists every difference from the official totals.
 
 ## Last full build
 
-Built 2026-12-26: 50 elections in 5,119 files, about 270 MB. Of 74 candidate totals
-checked against official results, 68 are within 0.1%, and the median difference is
+Built 2026-12-26: 52 elections in 5,225 files, about 270 MB. Of 83 candidate totals
+checked against official results, 75 are within 0.1%, and the median difference is
 0.020%. The differences over 0.5% are all write-in candidates.
 
 Built with Python 3.14, tippecanoe 2.79.0 and:

@@ -39,7 +39,7 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
 
     <section id="counting">
       <h2>Where the votes come from</h2>
-      <p>County results for 1992 to 2010 come from the Texas Secretary of State. From 2012 on, they are the sum of the Texas Legislative Council’s precinct returns, with the state’s own county figures for races the council left out. For November 2026, they come from the state’s signed canvass. The council has not published 2026 precinct results yet.</p>
+      <p>County results for 1992 to 2010 come from the Texas Secretary of State. From 2012 on, they are the sum of the Texas Legislative Council’s precinct returns, with the state’s own county figures for races the council left out. For 2026, they come from the state’s canvass of the March primaries and the November election. The council has not published 2026 precinct results yet, and the May runoffs are not included.</p>
       <p><strong>Older precinct figures are estimates.</strong> The council reports 1996 to 2010 elections on 2010 precinct lines, and 2012 to 2024 elections on 2024 lines. When precincts changed in between, it moved the votes to the later lines.</p>
       <p><strong>Precinct files before 2008 leave out many minor-party votes:</strong> up to 2.7% for President, Governor and US Senator, and up to 6% in other contests. County results include them. The results panel says so wherever the gap passes half a percent.</p>
       <p>A precinct’s chart over time follows the 2024 precinct. For earlier elections, it uses the older precinct that contained the center of today’s.</p>

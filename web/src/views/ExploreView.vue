@@ -111,9 +111,11 @@ const labels = computed(() => [
 const NONE: readonly OutlineUnit[] = []
 const roomy = useMedia('(min-width: 80em)')
 const phone = useMedia('(max-width: 43.6875em)')
+/** A primary’s legend names candidates, so it is wider and has a surface from the start. */
+const named = computed(() => view.election.primary_party !== null)
 const padding = computed(() => {
   // A single district is framed clear of the heading and controls, which have a surface by then.
-  if (roomy.value) return { top: 112, right: 410, bottom: 26, left: focus.value ? 350 : 170 }
+  if (roomy.value) return { top: 112, right: 410, bottom: 26, left: focus.value ? 350 : flat.value && named.value ? 330 : 170 }
   // Lying flat, the coast would reach under the legend, so the state moves over.
   if (wide.value) return { top: 120, right: flat.value && !focus.value ? 470 : 350, bottom: 26, left: focus.value ? 330 : 40 }
   return phone.value
@@ -206,7 +208,7 @@ const snack = computed({
         <FailedNotice v-else-if="missing" @act="tryAgain">The map failed to load.</FailedNotice>
       </div>
       <TimelineStrip class="strip" />
-      <div class="side">
+      <div class="side" :class="{ named, gulf: named && !flat }">
         <MapLegend
           v-if="shown" ref="legend" class="key" :result="shown" :theme="theme" :flat="flat"
           :places="view.geography === 'county' ? (counties.value.value?.units.length ?? 0) : 0"
@@ -246,6 +248,8 @@ const snack = computed({
   padding: 10px 14px; border-radius: var(--radius);
   background: color-mix(in srgb, var(--panel) calc(var(--away) * 94%), transparent);
 }
+/* A primary’s legend names candidates, which are long enough to reach the map from the start. */
+.named .key { --away: 1; }
 .title { margin: -10px -14px; }
 /* What a tap found, on a phone, where the full results are further down. */
 .card { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; padding: 0; text-align: left; }
@@ -261,6 +265,18 @@ const snack = computed({
 /* The wait is not motion. Without it, every quick load would flash. */
 @media (prefers-reduced-motion: reduce) { .stale { transition-delay: 250ms !important; } }
 .waiting { position: absolute; inset: 0; padding-top: var(--header); background: var(--panel); }
+
+/* Narrow enough to miss the Panhandle on an upright tablet, and the Valley on its side. */
+@media (min-width: 43.75em) {
+  .named .key { --ramp: 100px; max-width: 300px; }
+}
+/* In 3D that surface would hide far west Texas, so it goes out over the Gulf. Lying flat, the state moves over instead. */
+@media (min-width: 80em) {
+  .side.gulf { display: contents; }
+  .gulf .corner, .gulf .key { grid-area: 1 / 1; z-index: 2; align-self: end; pointer-events: none; }
+  .gulf .corner { justify-self: start; margin: 0 0 22px 28px; }
+  .gulf .key { justify-self: end; margin: 0 14px 16px 0; }
+}
 
 /* Tablet on its side: a slimmer panel, and the legend out over the Gulf. */
 @media (min-width: 60em) and (max-width: 79.9375em) {

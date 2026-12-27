@@ -19,6 +19,11 @@ S11:
   url: https://s3.documentcloud.org/documents/28969614/november-2026-general-election-statement-of-canvass-w-encls.pdf
   years: "2026"
   terms: Public record
+S12:
+  name: Texas Secretary of State canvass of the March 3, 2026, primaries
+  url: https://github.com/openelections/openelections-sources-tx/tree/master/2026/primary
+  years: "2026"
+  terms: Public record. Copies kept by OpenElections
 S9:
   name: UCLA United States Congressional District Shapefiles
   url: https://cdmaps.polisci.ucla.edu/
@@ -38,6 +43,16 @@ COAST:
   name: US Census Bureau 2024 cartographic boundaries
   url: https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html
   years: Gulf shoreline used to trim the map
+  terms: Public domain
+SJ:
+  name: Texas Senate Journal, January 12, 2023
+  url: https://journals.senate.texas.gov/SJRNL/88R/PDF/88RSJ01-12-F.PDF
+  years: 2022 totals for Governor, used to check other sources
+  terms: Public record
+CLERK:
+  name: Clerk of the US House, Statistics of the Presidential and Congressional Election
+  url: https://clerk.house.gov/member_info/electionInfo/2024/statistics2024.pdf
+  years: 2024 totals for US Senate, used to check other sources
   terms: Public domain
 FEC:
   name: Federal Election Commission official results

@@ -24,6 +24,57 @@ canvasses:
     file: canvass_2026g.pdf
     date: 2026-11-03
     type: general
+  # The state's own county reports of the primaries, kept by OpenElections. They split long
+  # surnames to fit the column, so `names` puts those back together.
+  - source_id: S12
+    url: https://raw.githubusercontent.com/openelections/openelections-sources-tx/7eee01f2a1694063c3ca696efd41ad1f6ca46159/2026/primary/CountyByCountyCanvassReport-REP.pdf
+    file: canvass_2026p_rep.pdf
+    date: 2026-03-03
+    type: primary
+    primary_party: REP
+    names:
+      'VIRGIL JOHN BIERSCHW ALE': 'Virgil John Bierschwale'
+      'ERIN M. MONTGOM ERY': 'Erin M. Montgomery'
+      'ALEXANDE R HALE': 'Alexander Hale'
+      'ALEXANDE R Z. KALAI': 'Alexander Z. Kalai'
+      'CRYSTAL DELEÓN SARMIENTO': 'Crystal DeLeón Sarmiento'
+      'SCOTT MACLEOD': 'Scott MacLeod'
+      'JESSICA KARLSRUH ER': 'Jessica Karlsruher'
+      'CHASITY WEDGEWO RTH': 'Chasity Wedgeworth'
+      'DELIRIS ''DMB'' MONTANEZ': 'Deliris ''DMB'' Montanez'
+      'RAUL ''BULLET'' CASTANED A': 'Raul ''Bullet'' Castaneda'
+      'PEGGY MCCORMIC K WARDLAW': 'Peggy McCormick Wardlaw'
+      'JACQUES DUBOSE': 'Jacques DuBose'
+      'JACE YARBROUG H': 'Jace Yarbrough'
+      'SHELLY DEZEVALLO S': 'Shelly deZevallos'
+      'STEPHEN SAMUELSO N': 'Stephen Samuelson'
+      'ESALA WUESCHNE R': 'Esala Wueschner'
+      'MAYES MIDDLETO N': 'Mayes Middleton'
+      'DAWN BUCKINGH AM': 'Dawn Buckingham'
+      'LESLI FITZPATRIC K': 'Lesli Fitzpatrick'
+  - source_id: S12
+    url: https://raw.githubusercontent.com/openelections/openelections-sources-tx/7eee01f2a1694063c3ca696efd41ad1f6ca46159/2026/primary/CountyByCountyCanvassReport-DEM.pdf
+    file: canvass_2026p_dem.pdf
+    date: 2026-03-03
+    type: primary
+    primary_party: DEM
+    names:
+      'DAX ALEXANDE R': 'Dax Alexander'
+      'ANGELA "HELI" RODRIGUE Z PRILLIMAN': 'Angela "Heli" Rodriguez Prilliman'
+      'KONSTANTI NOS VOGIATZIS': 'Konstantinos Vogiatzis'
+      'CHRIS FERNANDE Z': 'Chris Fernandez'
+      'MARQUETT E GREENE-SCOTT': 'Marquette Greene-Scott'
+      'BRUCE RICHARDS ON': 'Bruce Richardson'
+      'TJ WARE': 'TJ Ware'
+      'ERNEST R. LINEBERGE R': 'Ernest R. Lineberger'
+      'RICARDO VILLARREA L': 'Ricardo Villarreal'
+      'RODNEY LABRUCE': 'Rodney LaBruce'
+      'CARLOS QUINTANIL LA': 'Carlos Quintanilla'
+      'WHITNEY MASTERSO N-MOYES': 'Whitney Masterson-Moyes'
+      'MELISSA MCDONOU GH': 'Melissa McDonough'
+      'MARVALET TE HUNTER': 'Marvalette Hunter'
+      'ANGELA "TIAANGIE" VILLESCAZ': 'Angela "TiaAngie" Villescaz'
+      'JON ROSENTHA L': 'Jon Rosenthal'
 
 urls:
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts103.zip, file: districts103.zip}

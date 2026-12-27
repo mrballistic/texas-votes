@@ -6,7 +6,6 @@ from dataclasses import dataclass
 import pandas as pd
 from lxml import html as lxml_html
 
-from txvotes.elections import Election
 from txvotes.errors import StageError
 from txvotes.fetch import ElectionDay, SosElection
 from txvotes.lookups import Office, county_fips, map_party, parse_office
@@ -92,13 +91,13 @@ def state_race(
                 4, f"{source}: {name}, {where}: state total {stated}, county sum {total}"
             )
 
-    meta = Election(election.date, election.type)
+    meta = election.election
     rows = [
         {
             "election_id": meta.id,
             "election_date": meta.date,
             "election_type": meta.type,
-            "primary_party": None,
+            "primary_party": meta.primary_party,
             "contest_id": office.contest_id,
             "office": office.code,
             "district": office.district,

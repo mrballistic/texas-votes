@@ -20,13 +20,13 @@
     - {name: David B. Collins, party: GRN, votes: 81893}
 - election_id: 2022-11-08_general
   contest_id: governor
-  source: null
-  url: null
+  source: Texas Senate Journal, January 12, 2023, report of the committee to canvass the votes
+  url: https://journals.senate.texas.gov/SJRNL/88R/PDF/88RSJ01-12-F.PDF
   candidates:
-    - {name: Greg Abbott, party: REP, votes: null}
-    - {name: Beto O’Rourke, party: DEM, votes: null}
-    - {name: Mark Tippetts, party: LIB, votes: null}
-    - {name: Delilah Barrios, party: GRN, votes: null}
+    - {name: Greg Abbott, party: REP, votes: 4437099}
+    - {name: Beto O’Rourke, party: DEM, votes: 3553656}
+    - {name: Mark Tippetts, party: LIB, votes: 81932}
+    - {name: Delilah Barrios, party: GRN, votes: 28584}
 - election_id: 2024-11-05_general
   contest_id: president
   source: Federal Election Commission, Official 2024 Presidential General Election Results
@@ -38,9 +38,11 @@
     - {name: Chase Oliver, party: LIB, votes: 68557}
 - election_id: 2024-11-05_general
   contest_id: us-senate
-  source: null
-  url: null
+  source: Clerk of the US House, Statistics of the Presidential and Congressional Election of 2024
+  url: https://clerk.house.gov/member_info/electionInfo/2024/statistics2024.pdf
   candidates:
-    - {name: Ted Cruz, party: REP, votes: null}
-    - {name: Colin Allred, party: DEM, votes: null}
-    - {name: Ted Brown, party: LIB, votes: null}
+    - {name: Ted Cruz, party: REP, votes: 5990741}
+    - {name: Colin Allred, party: DEM, votes: 5031249}
+    - {name: Ted Brown, party: LIB, votes: 267039}
+    - {name: Analisa Roche, party: WRI, votes: 1906}
+    - {name: Tracy Andrus, party: WRI, votes: 919}

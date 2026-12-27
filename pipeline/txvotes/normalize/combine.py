@@ -16,6 +16,7 @@ from txvotes.fetch import FetchConfig, SosElection, load_config
 from txvotes.lookups import load_yaml
 from txvotes.models import RESULT_COLUMNS
 from txvotes.normalize.canvass import read_canvass
+from txvotes.normalize.primary_canvass import read_primary_canvass
 from txvotes.normalize.sos import SosRace, read_sos_race
 from txvotes.normalize.tlc import UnmappedParty, read_tlc
 from txvotes.paths import Paths
@@ -253,7 +254,10 @@ def normalize_all(paths: Paths, config: FetchConfig | None = None) -> None:
     for canvass in config.canvasses:
         pdf = paths.raw / canvass.source_id / canvass.file
         if pdf.exists():  # the synthetic dataset has none
-            races += read_canvass(pdf, canvass, unmapped)
+            if canvass.primary_party:
+                races += read_primary_canvass(pdf, canvass)
+            else:
+                races += read_canvass(pdf, canvass, unmapped)
     with ProcessPoolExecutor(max_workers=2) as pool:
         returns = list(pool.map(_read_returns, [paths.raw] * len(RETURNS), RETURNS))
     for _, found in returns:

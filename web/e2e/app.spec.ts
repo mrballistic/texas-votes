@@ -373,6 +373,12 @@ test('focus returns to where it was after a dialog, and to the results after a c
   await expect(about).toBeFocused()
 })
 
+test('candidate names in a primary legend sit on a surface, as they can run over the map', async ({ page }) => {
+  await page.goto('/?e=2020-03-03_primary-dem&c=president')
+  await expect(page.locator('.legend')).toContainText('lead')
+  await expect(page.locator('.legend')).not.toHaveCSS('background-color', /(\/ 0|, 0)\)$/)
+})
+
 test('the legend explains the gray around a single district, by precinct too', async ({ page }) => {
   await page.goto('/?e=2012-11-06_general&c=us-house-10&g=precinct')
   await expect(page.locator('.legend')).toContainText('No votes for this contest')

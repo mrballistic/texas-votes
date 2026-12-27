@@ -173,5 +173,9 @@ def test_shipped_config_is_valid() -> None:
     assert {f.source_id for f in config.ckan} == {"S1", "S2", "S10"}
     assert {e.date[:4] for e in config.sos} == {str(y) for y in [1992, 1993, *range(1994, 2019, 2)]}
     files = [(f.source_id, f.file) for f in [*config.ckan, *config.urls, *config.canvasses]]
-    assert [c.election_id for c in config.canvasses] == ["2026-11-03_general"]
+    assert [c.election_id for c in config.canvasses] == [
+        "2026-11-03_general",
+        "2026-03-03_primary-rep",
+        "2026-03-03_primary-dem",
+    ]
     assert len(files) == len(set(files))

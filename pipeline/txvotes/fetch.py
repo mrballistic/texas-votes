@@ -10,12 +10,13 @@ from datetime import UTC, date, datetime
 from importlib.metadata import version
 from io import BytesIO
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel, BeforeValidator
 
+from txvotes.elections import Election
 from txvotes.errors import StageError
 from txvotes.lookups import load_yaml, parse_office
 from txvotes.models import ElectionType
@@ -48,10 +49,15 @@ class UrlFile(BaseModel):
 class ElectionDay(BaseModel):
     date: IsoDate
     type: ElectionType
+    primary_party: Literal["DEM", "REP"] | None = None
+
+    @property
+    def election(self) -> Election:
+        return Election(self.date, self.type, self.primary_party)
 
     @property
     def election_id(self) -> str:
-        return f"{self.date}_{self.type}"
+        return self.election.id
 
 
 class SosElection(ElectionDay):
@@ -61,6 +67,8 @@ class SosElection(ElectionDay):
 
 class CanvassFile(UrlFile, ElectionDay):
     """The state's canvass of one election, as a PDF."""
+
+    names: dict[str, str] = {}  # printed names that need more than a change of case
 
 
 class FetchConfig(BaseModel):

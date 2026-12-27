@@ -47,7 +47,7 @@ const tied = computed(() => outcomes.value.some((o) => o.kind === 'tie'))
 .legend { font-size: 0.8125rem; }
 ul { display: grid; gap: 5px; margin-bottom: 7px; }
 li { display: flex; align-items: center; gap: 10px; }
-.ramp { display: flex; width: 150px; }
+.ramp { display: flex; flex: none; width: var(--ramp, 150px); }
 /* The map fades its colors this way too. */
 .ramp i, .chip { transition: background-color 900ms cubic-bezier(0.25, 1, 0.5, 1); }
 .ramp i { flex: 1; height: 11px; }
