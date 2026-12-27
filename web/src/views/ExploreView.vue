@@ -13,7 +13,7 @@ import SkyScene from '@/components/SkyScene.vue'
 import TimelineStrip from '@/components/TimelineStrip.vue'
 import { useAddress } from '@/composables/useAddress'
 import { useAsync } from '@/composables/useAsync'
-import { useMedia, useWide } from '@/composables/useMedia'
+import { useMedia, useReducedMotion, useWide } from '@/composables/useMedia'
 import { useAtlasTheme } from '@/composables/useTheme'
 import { blocksFor } from '@/lib/blocks'
 import { data } from '@/lib/data'
@@ -32,6 +32,7 @@ const view = useView()
 const route = useRoute()
 const { theme } = useAtlasTheme()
 const wide = useWide()
+const calm = useReducedMotion()
 
 const manifest = useAsync(() => data.manifest())
 const counties = useAsync(() => data.counties())
@@ -131,7 +132,7 @@ const legend = useTemplateRef('legend')
 const panel = useTemplateRef('panel')
 const over = computed(() => [heading.value?.$el as HTMLElement | null, phone.value ? null : legend.value?.$el as HTMLElement | null, wide.value ? panel.value?.$el as HTMLElement | null : null])
 function toPanel(): void {
-  (panel.value?.$el as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  (panel.value?.$el as HTMLElement | null)?.scrollIntoView({ behavior: calm.value ? 'auto' : 'smooth', block: 'start' })
 }
 /** What a screen reader hears after a change, once it settles. */
 const news = ref('')

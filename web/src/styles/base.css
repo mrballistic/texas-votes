@@ -33,7 +33,7 @@ a { color: var(--link); text-underline-offset: 0.2em; }
 .v-application { font-family: var(--font); background: transparent; color: var(--ink); }
 .v-application .v-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 @media (pointer: coarse) {
   button, select { touch-action: manipulation; }

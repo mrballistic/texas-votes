@@ -28,6 +28,10 @@ export interface DistrictsState {
 export const planLabel = (p: Plan): string =>
   `${p.first_year === p.last_year ? p.first_year : `${p.first_year} to ${p.last_year}`} lines (${p.id})`
 
+/** The same plan in a menu, short enough for a phone. */
+export const planChoice = (p: Plan, inUse: boolean): string =>
+  planLabel(p).replace(' lines', '') + (p.has_geometry ? (inUse ? ', in use' : '') : ', no digital boundaries')
+
 /** General elections with a statewide contest to run through the districts, newest first. */
 export const districtElections = (manifest: Manifest): Election[] =>
   manifest.elections

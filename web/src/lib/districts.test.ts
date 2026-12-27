@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { manifest } from '@/test-data'
-import { districtLooks, districtResult, explain, gapSeries, metricRows, openDistricts, planLabel, seatOrder, toQuery, whyNot } from './districts'
+import { districtLooks, districtResult, explain, gapSeries, metricRows, openDistricts, planChoice, planLabel, seatOrder, toQuery, whyNot } from './districts'
 import { NO_DATA, toLook } from './looks'
 import type { DistrictMetrics, PlanContestMetrics, PlanMetricsIndex } from './types'
 
@@ -124,4 +124,6 @@ describe('metrics', () => {
 it('labels plans by their years', () => {
   const [one] = manifest.plans
   expect(one && planLabel(one)).toBe('2012 to 2020 lines (PLANC1)')
+  expect(one && planChoice(one, true)).toBe('2012 to 2020 (PLANC1), in use')
+  expect(one && planChoice({ ...one, has_geometry: false }, false)).toBe('2012 to 2020 (PLANC1), no digital boundaries')
 })

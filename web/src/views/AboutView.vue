@@ -37,7 +37,7 @@ const LINKS = [['reading', 'Reading the map'], ['counting', 'Where the votes com
         <h2>Reading the map</h2>
         <p><strong>Height is votes cast.</strong> A county with ten times the votes stands ten times as tall, so the map shows voters as well as land. The scale is the same in every election, which is why the cities rise as you move through the years. Blocks get shorter as you zoom in, all at the same rate, to keep city precincts in view.</p>
         <p><strong>Color is who won, and by how much.</strong> The winner’s color grows stronger at leads of 5, 15, 30 and 50 points over second place. In primaries and runoffs, each candidate gets a color instead, because everyone on the ballot shares a party.</p>
-        <p>Gray means no votes for that contest in that place. A US House race, for example, covers only its own district.</p>
+        <p>Gray means no votes for that contest in that place, or a tie. A US House race, for example, covers only its own district.</p>
       </section>
 
       <section id="counting">

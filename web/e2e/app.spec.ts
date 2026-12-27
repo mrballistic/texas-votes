@@ -373,6 +373,31 @@ test('focus returns to where it was after a dialog, and to the results after a c
   await expect(about).toBeFocused()
 })
 
+test('the legend explains the gray around a single district, by precinct too', async ({ page }) => {
+  await page.goto('/?e=2012-11-06_general&c=us-house-10&g=precinct')
+  await expect(page.locator('.legend')).toContainText('No votes for this contest')
+})
+
+test('with reduced motion, the page jumps to the results and the browser bar follows the theme @phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?u=48201')
+  await page.evaluate(() => {
+    Element.prototype.scrollIntoView = (options) => {
+      document.body.dataset.scroll = typeof options === 'object' ? options.behavior : ''
+    }
+  })
+  await expect(page.getByRole('heading', { name: 'Harris County' })).toBeVisible()
+  const card = page.locator('button.card')
+  if ((page.viewportSize()?.width ?? 0) < 600) {
+    await card.click()
+    await expect(page.locator('body')).toHaveAttribute('data-scroll', 'auto')
+  }
+  const bar = page.locator('meta[name=theme-color]')
+  const before = await bar.getAttribute('content')
+  await page.locator('header .theme').click()
+  await expect(bar).not.toHaveAttribute('content', before ?? '')
+})
+
 test('chart years answer to the space bar', async ({ page }) => {
   await page.goto('/?u=48201')
   await page.getByRole('button', { name: /^2012: .*Show this election/ }).press(' ')

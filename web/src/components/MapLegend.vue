@@ -21,7 +21,8 @@ const leaders = computed(() => {
     return [{ label, colors: STEPS.map((s) => colorOf(props.result, i, s, props.theme)) }]
   }).slice(0, 5)
 })
-const empty = computed(() => outcomes.value.length < props.places || outcomes.value.some((o) => o.kind === 'none'))
+/** A district’s race leaves the rest of the state gray. */
+const empty = computed(() => props.result.contest_id.startsWith('us-house-') || outcomes.value.length < props.places || outcomes.value.some((o) => o.kind === 'none'))
 const tied = computed(() => outcomes.value.some((o) => o.kind === 'tie'))
 </script>
 

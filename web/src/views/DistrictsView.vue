@@ -12,7 +12,7 @@ import { useAtlasTheme } from '@/composables/useTheme'
 import { data } from '@/lib/data'
 import {
   CHAMBERS, districtElections, districtResult, type DistrictsState, explain, gapSeries, indexContests, metricRows, type MetricId,
-  openDistricts, planInEffect, planLabel, plansOf, toQuery,
+  openDistricts, planChoice, planInEffect, plansOf, toQuery,
 } from '@/lib/districts'
 import type { Chamber } from '@/lib/types'
 import type { Camera } from '@/map/frame'
@@ -126,7 +126,7 @@ const NONE: readonly OutlineUnit[] = []
           <label class="plan">Plan A
             <span><select v-model="state.a">
               <option v-for="p in plans" :key="p.id" :value="p.id" :disabled="!p.has_geometry">
-                {{ planLabel(p) }}{{ p.has_geometry ? (p.id === inEffect ? ', in effect' : '') : ', no digital boundaries' }}
+                {{ planChoice(p, p.id === inEffect) }}
               </option>
             </select><v-icon :icon="mdiChevronDown" size="20" /></span>
           </label>
@@ -134,7 +134,7 @@ const NONE: readonly OutlineUnit[] = []
             <span><select v-model="state.b">
               <option :value="null">None</option>
               <option v-for="p in plans" :key="p.id" :value="p.id" :disabled="!p.has_geometry || p.id === state.a">
-                {{ planLabel(p) }}{{ p.has_geometry ? (p.id === inEffect ? ', in effect' : '') : ', no digital boundaries' }}
+                {{ planChoice(p, p.id === inEffect) }}
               </option>
             </select><v-icon :icon="mdiChevronDown" size="20" /></span>
           </label>
