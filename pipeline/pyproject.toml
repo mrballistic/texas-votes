@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Texas election results, reconciled and published as static files"
 readme = "README.md"
 authors = [
-    { name = "mrballistic", email = "88927+mrballistic@users.noreply.github.com" }
+    { name = "Todd Greco", email = "mrballistic@gmail.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [

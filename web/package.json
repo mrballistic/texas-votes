@@ -2,6 +2,7 @@
   "name": "texas-votes-web",
   "private": true,
   "version": "0.5.2",
+  "author": "Todd Greco <mrballistic@gmail.com>",
   "type": "module",
   "engines": {
     "node": ">=26"
