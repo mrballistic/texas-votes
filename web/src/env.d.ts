@@ -10,3 +10,4 @@ declare module '*.vue' {
   const component: DefineComponent
   export default component
 }
+declare const __BUILD__: { version: string; number: string; commit: string | null; year: number }

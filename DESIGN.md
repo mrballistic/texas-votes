@@ -380,3 +380,9 @@ A 1px-bordered panel with the place, up to three leaders, their shares and votes
 - **Don't** let a name on the map rest on ground it does not name.
 - **Don't** treat day as an inverted dusk. It has its own sun, sky and ramps.
 - **Don't** add a second typeface, outside fonts, basemap tiles or emoji.
+
+### Footer and cookie notice
+
+The footer is one quiet line on `panel` in small soft ink: copyright, version and build, then Privacy, Terms and Cookie settings. On wide screens it sits under the timeline, 36px high.
+
+The cookie notice is a card, not a modal. It never takes focus on a first visit, gives Decline and Accept the same weight, and covers no control on wide screens. On phones the page gains room to scroll clear of it.

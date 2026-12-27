@@ -398,6 +398,22 @@ test('with reduced motion, the page jumps to the results and the browser bar fol
   await expect(bar).not.toHaveAttribute('content', before ?? '')
 })
 
+test('a notice keeps its words while it fades', async ({ page }) => {
+  await page.goto('/?e=1850-01-01_general')
+  await expect(page.locator('.v-snackbar__content')).toHaveText(/\w/)
+  await page.evaluate(() => {
+    const look = (): void => {
+      const box = document.querySelector('.v-snackbar__content')
+      if (box && !box.textContent.trim()) document.body.dataset.blank = 'yes'
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.getByRole('slider').press('Home')
+  await expect(page.locator('.v-snackbar__content')).toBeHidden()
+  await expect(page.locator('body')).not.toHaveAttribute('data-blank')
+})
+
 test('chart years answer to the space bar', async ({ page }) => {
   await page.goto('/?u=48201')
   await page.getByRole('button', { name: /^2012: .*Show this election/ }).press(' ')
