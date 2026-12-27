@@ -65,7 +65,6 @@ echo "Done. mrballistic.com still answers $after."
 if [ -f "/etc/letsencrypt/live/$host/fullchain.pem" ]; then
   echo "HTTPS is on for $host."
 else
-  echo "HTTPS needs a certificate. To get one, run these two commands:"
-  echo "  sudo certbot certonly --webroot -w $root -d $host"
-  echo "  sudo systemctl reload apache2"
+  echo "HTTPS needs a certificate. This gets one, and reloads Apache now and after every renewal:"
+  echo "  sudo certbot certonly --webroot -w $root -d $host --deploy-hook 'systemctl reload apache2'"
 fi
