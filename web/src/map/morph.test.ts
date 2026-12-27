@@ -97,4 +97,16 @@ describe('morph', () => {
     advance(1000)
     expect(shown.size).toBe(0)
   })
+
+  it('paints resting blocks again on request, and leaves moving ones to their own frame', () => {
+    const { morph, shown, advance } = setup()
+    morph.to(new Map([['a', look(100)]]))
+    shown.clear()
+    morph.repaint()
+    expect(shown.size).toBe(0)
+    advance(1000)
+    shown.clear()
+    morph.repaint()
+    expect(shown.get('a')).toEqual(look(100))
+  })
 })

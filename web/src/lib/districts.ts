@@ -1,7 +1,7 @@
 import type { Look } from '@/map/morph'
 import { marginStep } from './classify'
 import { partyColor } from './colors'
-import { formatPercent } from './format'
+import { formatPercent, formatPoints } from './format'
 import { NO_DATA, toLook } from './looks'
 import { PARTY_NAMES } from './parties'
 import type {
@@ -26,7 +26,7 @@ export interface DistrictsState {
 }
 
 export const planLabel = (p: Plan): string =>
-  `${p.id} (${p.first_year === p.last_year ? p.first_year : `${p.first_year} to ${p.last_year}`})`
+  `${p.first_year === p.last_year ? p.first_year : `${p.first_year} to ${p.last_year}`} lines (${p.id})`
 
 /** General elections with a statewide contest to run through the districts, newest first. */
 export const districtElections = (manifest: Manifest): Election[] =>
@@ -81,6 +81,16 @@ export function districtLooks(m: PlanContestMetrics, all: readonly string[], the
   return looks
 }
 
+/** Districts in a row, from the first party's safest to the second's. Anyone else's sit between them. */
+export function seatOrder(m: PlanContestMetrics): string[] {
+  if (!m.computable) return []
+  const lean = ({ p1, p2, other, winner }: PlanContestMetrics['districts'][number]): number => {
+    const margin = (p1 - p2) / Math.max(1, p1 + p2 + other)
+    return winner === m.p1 ? 1 + margin : winner === m.p2 ? margin - 1 : margin / 2
+  }
+  return m.districts.toSorted((a, b) => lean(b) - lean(a)).map((d) => String(d.district))
+}
+
 /** District totals in the shape the tooltip and legend already read. */
 export const districtResult = (m: PlanContestMetrics): ContestResult => {
   const parties = [m.p1 ?? 'OTH', m.p2 ?? 'OTH', 'OTH'] as const
@@ -120,14 +130,24 @@ export interface MetricRow {
 export function metricRows(a: PlanContestMetrics, b: PlanContestMetrics | null): MetricRow[] {
   const p1 = a.p1 ?? b?.p1 ?? 'REP'
   const p2 = a.p2 ?? b?.p2 ?? 'DEM'
-  const seats = (m: PlanContestMetrics): number => m.districts.filter((d) => d.winner === p2).length
-  const toward = (word: string) => (x: number): string =>
-    formatPercent(Math.abs(x)) === '0.0%' ? 'Even' : `${formatPercent(Math.abs(x))} ${word} ${people(x > 0 ? p1 : p2)}`
-  const favors = toward('for')
-  const moved = (x: number): string => { const t = toward('toward')(x); return t === 'Even' ? 'No change' : t }
+  const carried = (m: PlanContestMetrics, party: PartyCode): number => m.districts.filter((d) => d.winner === party).length
+  const seats = (m: PlanContestMetrics): number => carried(m, p2)
+  const none = (x: number): boolean => formatPercent(Math.abs(x)) === '0.0%'
+  const favors = (x: number): string => (none(x) ? 'Even' : `${formatPercent(Math.abs(x))} for ${people(x > 0 ? p1 : p2)}`)
+  const moved = (x: number): string => (none(x) ? 'No change' : `${formatPoints(x)} toward ${people(x > 0 ? p1 : p2)}`)
   const score = (x: number): string => x.toFixed(3)
   const change = (x: number): string => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(3)}`
-  const more = (x: number): string => (x === 0 ? 'No change' : `${Math.abs(x)} more ${PARTY_NAMES[x > 0 ? p2 : p1]}`)
+  /** A seat that changes hands is one move. When plans differ in size, each party's count moves on its own. */
+  const more = (): string => {
+    if (!b) return 'Not available'
+    const by = (party: PartyCode): number => carried(b, party) - carried(a, party)
+    const say = (party: PartyCode): string[] => {
+      const n = by(party)
+      return n ? [`${Math.abs(n)} ${n > 0 ? 'more' : 'fewer'} ${PARTY_NAMES[party]}`] : []
+    }
+    const swap = by(p1) === -by(p2)
+    return (swap ? say(by(p1) > 0 ? p1 : p2) : [...say(p1), ...say(p2)]).join(', ') || 'No change'
+  }
   const split = (one: string, two: string): string => `${one} ${PARTY_NAMES[p1]}, ${two} ${PARTY_NAMES[p2]}`
 
   const row = (
@@ -149,7 +169,7 @@ export function metricRows(a: PlanContestMetrics, b: PlanContestMetrics | null):
   }
   return [
     row('seats', 'Districts carried', seats, (n, m) =>
-      split(String(m.districts.filter((d) => d.winner === p1).length), String(n)) + others(m), more),
+      split(String(carried(m, p1)), String(n)) + others(m), more),
     row('votes', 'Statewide vote, two parties', (m) => m.p1_vote_share, (x) =>
       split(formatPercent(x), formatPercent(1 - x)), moved),
     row('gap', 'Efficiency gap', (m) => m.efficiency_gap, favors, moved),
@@ -175,31 +195,33 @@ export interface Explanation {
   name: string
   meaning: string
   formula: string
-  sign: string
+  sign: string | null
+  /** Vote measures rest on estimated district totals; shapes do not. */
+  estimate: boolean
 }
 export function explain(id: MetricId, p1: PartyCode, p2: PartyCode): Explanation {
   const [one, two] = [people(p1), people(p2)]
-  const signed = `A result “for ${one}” means the lines helped ${one} (P1, the party with more votes statewide); “for ${two}” means they helped ${two} (P2).`
-  const all: Record<MetricId, Explanation> = {
+  const signed = `A result “for ${one}” means the lines helped ${one}; “for ${two}” means they helped ${two}.`
+  const all: Record<MetricId, Omit<Explanation, 'estimate'>> = {
     seats: {
-      name: 'Districts carried', sign: 'This is a count, so it has no sign.',
+      name: 'Districts carried', sign: null,
       meaning: 'How many districts each party’s candidate would have carried if this contest had been decided district by district.',
       formula: 'Count of districts where a party’s candidate had the most votes',
     },
     votes: {
       name: 'Statewide vote, two parties', sign: 'The two shares always add up to 100%.',
       meaning: 'How the state split between the two leading parties, leaving everyone else out. Compare it with the share of districts carried.',
-      formula: 'P1 votes ÷ (P1 votes + P2 votes)',
+      formula: `votes for ${one} ÷ votes for ${one} and ${two}`,
     },
     gap: {
       name: 'Efficiency gap', sign: signed,
       meaning: 'Votes are wasted when they go to a loser, or to a winner beyond what winning took. The gap is how many more votes one party wasted than the other. Researchers often treat 7% as large.',
-      formula: '(votes P2 wasted − votes P1 wasted) ÷ all votes for P1 and P2',
+      formula: `(votes ${two} wasted − votes ${one} wasted) ÷ all votes for the two parties`,
     },
     median: {
       name: 'Mean-median difference', sign: signed,
       meaning: 'When one party’s voters are packed into a few districts, its share in the middle district drops below its average district.',
-      formula: 'P1’s share in the median district − P1’s average share across districts',
+      formula: `share for ${one} in the median district − their average share across districts`,
     },
     polsby: {
       name: 'Compactness, Polsby-Popper', sign: 'Scores run from 0 to 1. A circle scores 1, and a district with a long, winding edge scores near 0.',
@@ -212,5 +234,5 @@ export function explain(id: MetricId, p1: PartyCode, p2: PartyCode): Explanation
       formula: 'district area ÷ area of the smallest circle that contains it',
     },
   }
-  return all[id]
+  return { ...all[id], estimate: id !== 'polsby' && id !== 'reock' }
 }

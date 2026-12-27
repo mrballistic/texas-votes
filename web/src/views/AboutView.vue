@@ -112,7 +112,7 @@ nav a { min-height: 44px; display: inline-flex; align-items: center; font-weight
 article { padding: 12px 28px 72px; }
 section { padding-top: 40px; scroll-margin-top: 0; }
 h2 { font-size: 1.625rem; font-weight: 720; margin-bottom: 12px; }
-article p { max-width: 68ch; margin-bottom: 14px; line-height: 1.6; }
+article p { max-width: 56ch; margin-bottom: 14px; line-height: 1.6; }
 summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--link); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 0.9375rem; min-width: 760px; }
@@ -123,5 +123,5 @@ dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr))
 dt { font-weight: 600; }
 dd { font-size: 0.9375rem; }
 .retry { min-height: 44px; color: var(--link); text-decoration: underline; }
-@media (max-width: 759px) { header, article { padding-inline: 14px; } h1 { font-size: 2rem; } }
+@media (max-width: 47.4375em) { header, article { padding-inline: 14px; } h1 { font-size: 2rem; } }
 </style>

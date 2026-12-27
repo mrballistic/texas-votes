@@ -9,7 +9,7 @@ const NEUTRAL: Record<Theme, string> = { dusk: '#3a2f5c', day: '#efe8f4' }
 const MAIN: Record<Theme, Record<'DEM' | 'REP', Ramp>> = {
   dusk: {
     DEM: ['#3e4d92', '#3f69c4', '#3f86ee', '#4da2ff', '#7cc0ff'],
-    REP: ['#753553', '#a33a55', '#d14053', '#ea3d49', '#fb4f55'],
+    REP: ['#5c2f50', '#86304e', '#b2344a', '#e0434d', '#ff5b54'],
   },
   day: {
     DEM: ['#b0bff0', '#809be8', '#5078de', '#2b57c9', '#143a9f'],
@@ -20,6 +20,7 @@ const MAIN: Record<Theme, Record<'DEM' | 'REP', Ramp>> = {
 const NEUTRAL_PARTY = { dusk: '#b3a9cc', day: '#6a6080' }
 const OTHER: Partial<Record<PartyCode, Record<Theme, string>>> = {
   LIB: { dusk: '#d9b98a', day: '#8a5f1c' },
+  IND: { dusk: '#45c7c0', day: '#0b7f74' },
   GRN: { dusk: '#5fc79a', day: '#1f7a53' },
 }
 

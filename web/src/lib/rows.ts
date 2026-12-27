@@ -3,6 +3,7 @@ import type { ContestResult, PartyCode, Series } from './types'
 
 const SMALL = 0.01
 const TREND_SHARE = 0.05
+const LEADING_SHARE = 0.05
 
 export interface Bar {
   /** Position in the result's candidate list; null for Others. */
@@ -34,6 +35,12 @@ export function bars(result: ContestResult, unit: string | null): Bar[] {
   ]
 }
 
+/** The bars to show before anyone asks for the rest. One more would take no more room than the button. */
+export function leading(all: readonly Bar[]): readonly Bar[] {
+  const top = all.filter((b, i) => i < 2 || b.share > LEADING_SHARE)
+  return all.length - top.length < 2 ? all : top
+}
+
 export interface TableRow {
   id: string
   place: string
@@ -44,6 +51,8 @@ export interface TableRow {
 }
 
 export function tableRows(result: ContestResult, nameOf: (id: string) => string): TableRow[] {
+  // “Precinct 1, Travis County” sorts under Travis.
+  const key = (row: TableRow): string => row.place.split(', ').toReversed().join(', ')
   return result.units
     .map((id, i): TableRow => {
       const votes = result.votes[i] ?? []
@@ -54,7 +63,7 @@ export function tableRows(result: ContestResult, nameOf: (id: string) => string)
         margin: outcome.kind === 'win' ? outcome.margin : 0,
       }
     })
-    .toSorted((a, b) => a.place.localeCompare(b.place))
+    .toSorted((a, b) => key(a).localeCompare(key(b), 'en', { numeric: true }))
 }
 
 function cell(value: string | number): string {

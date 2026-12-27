@@ -10,6 +10,8 @@ export interface Morph {
   /** Move every block to a new look, starting from wherever it is now. A block without one sinks, fading to `empty`. */
   to(targets: ReadonlyMap<string, Look>, empty?: Look): void
   current(id: string): Look | undefined
+  /** Apply every resting block's look again. Moving blocks apply theirs each frame anyway. */
+  repaint(): void
   dispose(): void
 }
 
@@ -77,6 +79,7 @@ export function createMorph({
   return {
     to(targets, empty) {
       cancel?.()
+      cancel = undefined
       for (const [id, to] of targets) {
         const block = blocks.get(id)
         const from = block ? { ...block.now } : { ...to, h: 0 }
@@ -93,6 +96,9 @@ export function createMorph({
       else cancel = schedule(frame)
     },
     current: (id) => blocks.get(id)?.now,
+    repaint() {
+      if (!cancel) for (const [id, { now: look }] of blocks) apply(id, look)
+    },
     dispose() {
       cancel?.()
       blocks.clear()

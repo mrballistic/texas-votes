@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useMedia } from '@/composables/useMedia'
 import { formatDate } from '@/lib/format'
 import { useView } from '@/stores/view'
@@ -10,6 +10,7 @@ const open = ref(false)
 /** On a tablet, focusing the search would raise the keyboard over the list. */
 const canHover = useMedia('(hover: hover)')
 const search = ref('')
+watch(open, () => { search.value = '' })
 
 const groups = computed(() => {
   const words = search.value.trim().toLowerCase()
@@ -49,7 +50,7 @@ function choose(id: string): void {
             <ul>
               <li v-for="contest in contests" :key="contest.id">
                 <button type="button" :aria-current="contest.id === view.contest.id" @click="choose(contest.id)">
-                  {{ contest.name }}
+                  {{ contest.district ? `District ${contest.district}` : contest.name }}
                 </button>
               </li>
             </ul>
@@ -70,20 +71,20 @@ function choose(id: string): void {
 .heading { color: var(--ink); }
 h1 { font-size: 2.625rem; font-weight: 750; letter-spacing: -0.025em; }
 .contest {
-  display: inline-block; padding: 0; text-align: left; font-weight: inherit; letter-spacing: inherit; line-height: 1.02;
+  display: inline-block; min-height: 44px; padding: 0; text-align: left; font-weight: inherit; letter-spacing: inherit; line-height: 1.02;
   text-wrap: balance; border-radius: var(--radius); max-width: 9.5em;
 }
-.chevron { margin-left: 4px; vertical-align: -0.06em; color: var(--go); transition: rotate 250ms var(--arrive); }
-[data-theme='day'] .chevron { color: #5a2a9c; }
+.chevron { margin-left: 4px; vertical-align: -0.06em; color: var(--link); transition: rotate 250ms var(--arrive); }
 .chevron.open { rotate: 180deg; }
 .when { margin-top: 8px; font-size: 1.0625rem; }
+@media (min-width: 60em) and (max-width: 79.9375em) { .when { max-width: 13em; } }
 .list { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; min-width: 280px; overflow-y: auto; }
 .find { margin: 4px 4px 8px; }
 .list h2 { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; color: var(--ink-soft); padding: 14px 10px 4px; }
 .list button { width: 100%; min-height: 40px; padding: 6px 10px; text-align: left; border-radius: 4px; }
-.list button:hover { background: var(--panel-raised); }
+@media (hover: hover) { .list button:hover { background: var(--panel-raised); } }
 .list button[aria-current='true'] { background: var(--go); color: var(--go-ink); font-weight: 600; }
 @media (pointer: coarse) { .list button { min-height: 44px; } }
 .none { padding: 10px; max-width: 34ch; }
-@media (max-width: 759px) { h1 { font-size: 1.875rem; } .when { margin-top: 4px; font-size: 0.9375rem; } }
+@media (max-width: 47.4375em) { h1 { font-size: 1.875rem; } .when { margin-top: 4px; font-size: 0.9375rem; } }
 </style>

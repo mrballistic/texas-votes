@@ -6,7 +6,7 @@ import { colorOf, NO_DATA, TIE } from '@/lib/looks'
 import { PARTY_NAMES } from '@/lib/parties'
 import type { ContestResult, Theme } from '@/lib/types'
 
-const props = defineProps<{ result: ContestResult; theme: Theme; flat: boolean }>()
+const props = defineProps<{ result: ContestResult; theme: Theme; flat: boolean; /** How many places the map draws. */ places: number }>()
 const STEPS: Step[] = [0, 1, 2, 3, 4]
 
 const outcomes = computed(() => props.result.votes.map(classifyUnit))
@@ -21,6 +21,7 @@ const leaders = computed(() => {
     return [{ label, colors: STEPS.map((s) => colorOf(props.result, i, s, props.theme)) }]
   }).slice(0, 5)
 })
+const empty = computed(() => outcomes.value.length < props.places || outcomes.value.some((o) => o.kind === 'none'))
 const tied = computed(() => outcomes.value.some((o) => o.kind === 'tie'))
 </script>
 
@@ -35,9 +36,9 @@ const tied = computed(() => outcomes.value.some((o) => o.kind === 'tie'))
       </li>
       <li class="scale"><span class="ramp"><b>0</b><b>5</b><b>15</b><b>30</b><b>50</b></span>points ahead</li>
       <li v-if="tied"><i class="chip" :style="{ background: TIE[theme] }" />Tie</li>
-      <li><i class="chip" :style="{ background: NO_DATA[theme] }" />No votes for this contest</li>
+      <li v-if="empty"><i class="chip" :style="{ background: NO_DATA[theme] }" />No votes for this contest</li>
     </ul>
-    <p>{{ flat ? 'Switch to 3D to see votes cast' : 'Height shows votes cast' }}</p>
+    <p>{{ flat ? 'Switch to 3D to see votes cast' : 'Taller means more votes' }}</p>
   </figure>
 </template>
 
@@ -46,6 +47,8 @@ const tied = computed(() => outcomes.value.some((o) => o.kind === 'tie'))
 ul { display: grid; gap: 5px; margin-bottom: 7px; }
 li { display: flex; align-items: center; gap: 10px; }
 .ramp { display: flex; width: 150px; }
+/* The map fades its colors this way too. */
+.ramp i, .chip { transition: background-color 900ms cubic-bezier(0.25, 1, 0.5, 1); }
 .ramp i { flex: 1; height: 11px; }
 .scale { margin-top: -5px; }
 .scale b { flex: 1; font-weight: 500; font-size: 0.75rem; }

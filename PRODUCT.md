@@ -40,7 +40,7 @@ Used at a desk and on a phone, often to answer one question ("how did my county 
 - Unofficial and nonpartisan: "Unofficial. For official results, see the Texas Secretary of State."
 
 ## Evidence on Hand
-- `data/publish/`: 48 elections, 254 counties, 8,400 and 9,712 precincts, 14 district plans with shapes.
+- `data/publish/`: 49 elections, 254 counties, 8,400 and 9,712 precincts, 14 district plans with shapes.
 - `data/publish/reconciliation.json`: every difference from official totals.
 - No testimonials, press or usage figures exist. Do not invent any.
 

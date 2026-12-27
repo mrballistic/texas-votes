@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { Chamber, Contest, Election, Geography, Manifest, Plan } from '@/lib/types'
 
-export const BAD_LINK = 'That link pointed to data that is not available. Showing the default view.'
-export const COUNTY_ONLY = 'County-level data only before 1996.'
+export const BAD_LINK = 'Part of that link didn’t match our data. This is the closest view.'
+export const COUNTY_ONLY = 'Precinct maps begin in 1996, so this shows counties.'
 export const LINES_CHANGED = 'Precinct lines changed, so your precinct is no longer selected.'
 export const PLAY_INTERVAL = 1500
 
@@ -31,10 +31,18 @@ export const useView = defineStore('view', () => {
   const geography = ref<Geography>('county')
   const unit = ref<string | null>(null)
   const chamber = ref<Overlay>('none')
+  /** With precincts showing and none picked, the county the visitor came from. */
+  const within = ref<string | null>(null)
   const playing = ref(false)
   const notice = ref<string | null>(null)
+  /** A result is still loading, so playback waits. */
+  const busy = ref(false)
   /** The contest the visitor chose, kept while passing elections that lack it. */
   let chosen = 'president'
+  /** Likewise for precincts, while passing elections that have only counties. */
+  let finest: Geography = 'county'
+  /** What a district race changed on its own, to change back after it. */
+  let borrowed: { geography: Geography; chamber: Overlay } | null = null
   let timer: ReturnType<typeof setInterval> | undefined
 
   const elections = computed(() => manifest.value?.elections ?? [])
@@ -88,9 +96,14 @@ export const useView = defineStore('view', () => {
     electionId.value = id
     const { contests } = election.value
     contestId.value = (contests.find((c) => c.id === wanted) ?? contests[0])?.id ?? ''
+    notice.value = contestId.value === wanted ? null : missing(wanted)
     if (!contest.value.geographies.includes(geography.value)) {
       if (!election.value.vintage) notice.value = COUNTY_ONLY
+      unit.value = countyHere()
       geography.value = 'county'
+    } else if (finest === 'precinct' && geography.value === 'county' && contest.value.geographies.includes('precinct')) {
+      within.value = unit.value
+      geography.value = 'precinct'
       unit.value = null
     }
     if (unit.value && !fits(unit.value)) {
@@ -99,12 +112,21 @@ export const useView = defineStore('view', () => {
     }
   }
 
+  function missing(wanted: string): string {
+    const name = elections.value.flatMap((e) => e.contests).find((c) => c.id === wanted)?.name ?? 'that office'
+    return `There was no race for ${name} in ${election.value.date.slice(0, 4)}. This is ${contest.value.name}.`
+  }
+
+  /** The county in view, whichever shapes are showing. */
+  const countyHere = (): string | null =>
+    geography.value === 'county' ? unit.value : (unit.value?.split(':')[1]?.slice(0, 5) ?? within.value)
+
   function open(data: Manifest, q: Record<string, unknown>): void {
     pause()
     manifest.value = data
     notice.value = null
-    geography.value = 'county'
-    unit.value = null
+    geography.value = finest = 'county'
+    unit.value = within.value = borrowed = null
     let bad = false
     const known = (value: unknown, options: readonly string[]): string | null => {
       if (value === undefined) return null
@@ -114,11 +136,12 @@ export const useView = defineStore('view', () => {
     }
     const id = known(q.e, data.elections.map((e) => e.id)) ?? fallback.value.id
     show(id, 'president')
+    notice.value = null
     const wanted = known(q.c, election.value.contests.map((c) => c.id))
     if (wanted) contestId.value = chosen = wanted
     chamber.value = (known(q.ch, CHAMBERS) ?? 'none') as Overlay
     if (known(q.g, ['county', 'precinct']) === 'precinct') {
-      if (contest.value.geographies.includes('precinct')) geography.value = 'precinct'
+      if (contest.value.geographies.includes('precinct')) geography.value = finest = 'precinct'
       else notice.value = COUNTY_ONLY
     }
     if (typeof q.u === 'string' && fits(q.u)) unit.value = q.u
@@ -137,24 +160,47 @@ export const useView = defineStore('view', () => {
 
   function selectContest(id: string): void {
     pause()
+    const next = election.value.contests.find((c) => c.id === id)
+    if (next?.district) {
+      const from = borrowed ?? { geography: geography.value, chamber: chamber.value }
+      // A district rarely follows county lines, so whole counties would overstate it.
+      if (next.geographies.includes('precinct')) finest = 'precinct'
+      chamber.value = 'congress'
+      borrowed = from
+    } else if (borrowed) {
+      const { geography: before, chamber: lines } = borrowed
+      if (before === 'county') setGeography('county')
+      chamber.value = lines
+      borrowed = null
+    }
     show(electionId.value, id)
   }
 
   function setGeography(value: Geography): void {
     if (value === geography.value || !contest.value.geographies.includes(value)) return
     pause()
-    geography.value = value
-    unit.value = null
+    borrowed = null
+    const county = countyHere()
+    geography.value = finest = value
+    unit.value = value === 'county' ? county : null
+    within.value = value === 'county' ? null : county
   }
 
   function setChamber(value: Overlay): void {
     pause()
+    borrowed = null
     chamber.value = value
   }
 
   function selectUnit(id: string | null): void {
     pause()
     unit.value = id
+  }
+
+  /** Go to a county by name: pick it, or with precincts showing, look inside it. */
+  function findCounty(id: string): void {
+    selectUnit(geography.value === 'county' ? id : null)
+    if (geography.value === 'precinct') within.value = id
   }
 
   function step(to: 1 | -1 | 'first' | 'last'): void {
@@ -189,6 +235,7 @@ export const useView = defineStore('view', () => {
     playing.value = true
     clearInterval(timer)
     timer = setInterval(() => {
+      if (busy.value) return
       const next = stops[++at]
       if (next) show(next.id)
       if (at >= stops.length - 1) pause()
@@ -201,9 +248,9 @@ export const useView = defineStore('view', () => {
   }
 
   return {
-    manifest, election, contest, geography, unit, chamber, playing, notice,
+    manifest, election, contest, geography, unit, within, chamber, playing, notice, busy,
     timeline, plan, query,
-    open, selectElection, selectContest, setGeography, setChamber, selectUnit, step,
+    open, selectElection, selectContest, setGeography, setChamber, selectUnit, findCounty, step,
     hasTimeline, setTimeline, play, pause,
   }
 })

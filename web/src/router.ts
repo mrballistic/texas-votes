@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import ExploreView from './views/ExploreView.vue'
 
@@ -17,5 +17,13 @@ export const lastSeen = reactive<Record<string, string>>({})
 
 router.afterEach((to) => {
   lastSeen[to.path] = to.fullPath
+  unreachable.value = null
   if (typeof to.meta.title === 'string') document.title = `${to.meta.title} | Texas Votes Atlas`
+})
+
+/** A page whose code could not load, after a lost connection or a new release. */
+export const unreachable = ref<string | null>(null)
+router.onError((error, to) => {
+  console.error('A page failed to load', error)
+  unreachable.value = to.fullPath
 })

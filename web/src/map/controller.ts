@@ -12,10 +12,11 @@ import { GroundLayer } from './groundLayer'
 import { createMorph, type Look, type Morph } from './morph'
 import type { OutlineUnit } from './outlines'
 import { heightExpression } from './scale'
-import { SUN } from './sun'
+import { mixSun, SUN } from './sun'
 
 setWorkerUrl(workerUrl)
-addProtocol('pmtiles', new Protocol().tile)
+const archives = new Protocol()
+addProtocol('pmtiles', archives.tile)
 
 export const TEXAS: [number, number, number, number] = [-106.65, 25.84, -93.51, 36.5]
 /** The state's own corners fit tighter than its bounding box, whose corners are empty. */
@@ -25,7 +26,16 @@ const CORNERS: readonly [number, number][] = [
 ]
 const TILTED = { pitch: 48, bearing: -12 }
 const FLAT = { pitch: 0, bearing: 0 }
-const LIFT_MS = 1100
+/** The opening takes its time. Afterwards the switch is a tool, and lying down is quicker than standing up. */
+const OPENING_MS = 1100
+const RISE_MS = 800
+const LAY_MS = 600
+const SUNSET_MS = 900
+/** Fast at first, then settles. Blocks and camera share it, so they move as one. */
+const land = (t: number): number => 1 - (1 - t) ** 3
+const turn = (t: number): number => t * t * (3 - 2 * t)
+/** The same for everything drawn in one frame, so blocks and their outlines never disagree. */
+const frameTime = (): number => Number(document.timeline.currentTime ?? performance.now())
 const tilesUrl = (tiles: string): string => `pmtiles://${new URL(tiles, location.href).href}`
 
 /** One set of blocks: counties, or the precincts of one vintage. */
@@ -42,7 +52,14 @@ export interface MapEvents {
   /** The visitor moved this map. */
   moved: (camera: Camera) => void
   draw: () => void
-  error: (message: string) => void
+  /** `shapes` is true when part of the map itself could not load. */
+  error: (message: string, shapes: boolean) => void
+}
+
+/** Where a map was when it lost its graphics context. */
+export interface Resume {
+  camera: Camera
+  moved: boolean
 }
 
 export interface Padding {
@@ -62,7 +79,11 @@ export class BlockMapController {
   private hovered: string | null = null
   private home = 5
   private flat = false
-  private lift: number | undefined
+  private lift: { from: number; to: number; start: number; duration: number; frame: number } | undefined
+  private sunset: number | undefined
+  private opened = false
+  /** True while a map that lost its graphics comes back: everything returns to its place at once. */
+  private resuming: boolean
   private touching = false
   private following = false
   /** True once the visitor has moved the map; until then it stays framed as the window changes. */
@@ -71,8 +92,10 @@ export class BlockMapController {
   constructor(
     container: HTMLElement,
     private readonly events: MapEvents,
-    private readonly options: { theme: Theme; padding: Padding; reduced: () => boolean },
+    private readonly options: { theme: Theme; padding: Padding; reduced: () => boolean; resume?: Resume | null; pageScrolls?: boolean },
   ) {
+    this.resuming = !!options.resume
+    this.moved = options.resume?.moved ?? false
     const style: StyleSpecification = {
       version: 8,
       sources: {},
@@ -93,13 +116,19 @@ export class BlockMapController {
       maxBounds: [-122, 16, -78, 46],
       maxZoom: 15,
       keyboard: false,
+      // On a page that scrolls, one finger belongs to the page and two to the map.
+      cooperativeGestures: !!options.pageScrolls && matchMedia('(pointer: coarse)').matches,
       renderWorldCopies: false,
     })
-    this.ground.theme = options.theme
+    this.ground.sun = SUN[options.theme]
     this.ground.rise = 0
     this.ground.onDraw = events.draw
     this.ground.votesOf = (id) => this.look(id)?.h ?? 0
-    this.map.on('error', ({ error }) => { events.error(error.message) })
+    this.map.on('error', (e) => {
+      // PMTiles keeps a failed request for good. Forgetting it lets a second try reach the server.
+      if ('sourceId' in e) archives.tiles.clear()
+      events.error(e.error.message, 'sourceId' in e)
+    })
     this.map.on('move', () => {
       this.reportCamera()
       if (this.moved && !this.following) events.moved(this.camera())
@@ -119,6 +148,10 @@ export class BlockMapController {
       this.map.once('load', () => {
         this.map.addLayer(this.ground)
         this.home = this.map.getZoom()
+        if (options.resume) {
+          this.frame(CORNERS)
+          this.map.jumpTo(options.resume.camera)
+        }
         this.reportCamera()
         resolve()
       })
@@ -147,35 +180,62 @@ export class BlockMapController {
 
   setTheme(theme: Theme): void {
     this.options.theme = theme
-    this.ground.theme = theme
+    const from = this.ground.sun
+    const start = performance.now()
+    if (this.sunset !== undefined) cancelAnimationFrame(this.sunset)
+    const tick = (): void => {
+      const t = this.options.reduced() ? 1 : Math.min(1, (performance.now() - start) / SUNSET_MS)
+      this.ground.sun = mixSun(from, SUN[theme], turn(t))
+      this.map.triggerRepaint()
+      this.sunset = t < 1 ? requestAnimationFrame(tick) : undefined
+    }
+    tick()
     this.map.setLight(SUN[theme].light)
     for (const id of this.morphs.keys()) this.map.setPaintProperty(id, 'fill-extrusion-color', this.color())
-    this.map.triggerRepaint()
   }
 
   /** Stand the blocks up and tilt, or lay everything down. */
   async setFlat(flat: boolean): Promise<void> {
     await this.ready
     this.flat = flat
-    this.map.easeTo({
-      ...(this.moved ? (flat ? FLAT : TILTED) : this.frame(CORNERS)), duration: LIFT_MS,
-    })
-    const from = this.ground.rise
-    const to = flat ? 0 : 1
-    const start = performance.now()
-    if (this.lift !== undefined) cancelAnimationFrame(this.lift)
+    const duration = !this.opened ? OPENING_MS : flat ? LAY_MS : RISE_MS
+    this.opened = true
+    if (!this.resuming)
+      this.map.easeTo({ ...(this.moved ? (flat ? FLAT : TILTED) : this.frame(CORNERS)), duration, easing: land })
+    if (this.lift) cancelAnimationFrame(this.lift.frame)
+    this.lift = { from: this.ground.rise, to: flat ? 0 : 1, start: frameTime(), duration, frame: 0 }
     const tick = (): void => {
-      const t = this.options.reduced() ? 1 : Math.min(1, (performance.now() - start) / LIFT_MS)
-      this.ground.rise = from + (to - from) * (1 - (1 - t) ** 3)
-      this.paintHeights()
-      this.lift = t < 1 ? requestAnimationFrame(tick) : undefined
+      this.riseNow()
+      for (const morph of this.morphs.values()) morph.repaint()
+      this.ground.refresh()
+      if (this.lift) this.lift.frame = requestAnimationFrame(tick)
     }
     tick()
+    this.resuming = false
+  }
+
+  private still(): boolean {
+    return this.resuming || this.options.reduced()
+  }
+
+  /** How far the blocks stand up at this frame. */
+  private riseNow(): number {
+    if (this.lift) {
+      const { from, to, start, duration } = this.lift
+      const t = this.still() ? 1 : Math.min(1, Math.max(0, (frameTime() - start) / duration))
+      this.ground.rise = from + (to - from) * land(t)
+      if (t === 1) this.lift = undefined
+    }
+    return this.ground.rise
   }
 
   camera(): Camera {
     const { lng, lat } = this.map.getCenter()
     return { center: [lng, lat], zoom: this.map.getZoom(), pitch: this.map.getPitch(), bearing: this.map.getBearing() }
+  }
+
+  where(): Resume {
+    return { camera: this.camera(), moved: this.moved }
   }
 
   /** Match another map's camera without echoing it back. */
@@ -191,9 +251,10 @@ export class BlockMapController {
     this.map.triggerRepaint()
   }
 
-  setPadding(padding: Padding): void {
+  /** `settle` false leaves the camera for a move that is about to start. */
+  setPadding(padding: Padding, settle = true): void {
     this.options.padding = padding
-    this.settle()
+    if (settle && !this.moved && !this.lift) this.map.easeTo({ ...this.frame(CORNERS), duration: 400, easing: land })
   }
 
   reset(): void {
@@ -243,7 +304,8 @@ export class BlockMapController {
   }
 
   dispose(): void {
-    if (this.lift !== undefined) cancelAnimationFrame(this.lift)
+    if (this.lift) cancelAnimationFrame(this.lift.frame)
+    if (this.sunset !== undefined) cancelAnimationFrame(this.sunset)
     for (const morph of this.morphs.values()) morph.dispose()
     this.map.remove()
   }
@@ -259,7 +321,7 @@ export class BlockMapController {
         id, type: 'fill-extrusion', source: id, 'source-layer': id,
         paint: {
           'fill-extrusion-color': this.color(),
-          'fill-extrusion-height': 0,
+          'fill-extrusion-height': heightExpression(geography),
           'fill-extrusion-vertical-gradient': true,
           'fill-extrusion-opacity': 1,
         },
@@ -267,13 +329,12 @@ export class BlockMapController {
       },
       'ground',
     )
-    this.paintHeights()
     this.morphs.set(
       id,
       createMorph({
-        reduced: this.options.reduced,
+        reduced: () => this.still(),
         apply: (unit, { h, r, g, b }) => {
-          this.map.setFeatureState({ source: id, sourceLayer: id, id: unit }, { h, r, g, b })
+          this.map.setFeatureState({ source: id, sourceLayer: id, id: unit }, { h: h * this.riseNow(), r, g, b })
         },
         release: (unit) => { this.map.removeFeatureState({ source: id, sourceLayer: id, id: unit }) },
         onFrame: () => { this.ground.refresh() },
@@ -288,20 +349,6 @@ export class BlockMapController {
       'case', ['==', ['feature-state', 'h'], null], NO_DATA[this.options.theme],
       ['rgb', channel('r'), channel('g'), channel('b')],
     ]
-  }
-
-  private paintHeights(): void {
-    const { rise } = this.ground
-    for (const layer of this.map.getStyle().layers) {
-      if (layer.type !== 'fill-extrusion') continue
-      const { geography } = layer.metadata as { geography: BlockKind }
-      this.map.setPaintProperty(
-        layer.id, 'fill-extrusion-height',
-        rise === 0 ? 0 : heightExpression(geography, rise),
-        { validate: false },
-      )
-    }
-    this.ground.refresh()
   }
 
   private reportCamera(): void {

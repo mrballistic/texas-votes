@@ -1,7 +1,7 @@
 import type { LightSpecification } from 'maplibre-gl'
 import type { Theme } from '@/lib/types'
 
-interface Sun {
+export interface Sun {
   /** Where the light comes from, in degrees clockwise from north. */
   azimuth: number
   /** Shadow length for each unit of height. */
@@ -34,4 +34,19 @@ export const SUN: Record<Theme, Sun> = {
     outline: [0.08, 0.05, 0.17, 1],
     line: [0.08, 0.05, 0.17, 0.9],
   },
+}
+
+/** The sun `t` of the way from one hour to another. MapLibre fades its own light, so that part simply switches. */
+export function mixSun(from: Sun, to: Sun, t: number): Sun {
+  if (t <= 0) return from
+  if (t >= 1) return to
+  const mix = (a: number, b: number): number => a + (b - a) * t
+  const color = (key: 'shadow' | 'edge' | 'outline' | 'line'): Sun['shadow'] => {
+    const [a, b] = [from[key], to[key]]
+    return [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2]), mix(a[3], b[3])]
+  }
+  return {
+    azimuth: mix(from.azimuth, to.azimuth), reach: mix(from.reach, to.reach), light: to.light,
+    shadow: color('shadow'), edge: color('edge'), outline: color('outline'), line: color('line'),
+  }
 }

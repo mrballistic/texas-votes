@@ -1,8 +1,8 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from 'maplibre-gl'
-import type { BlockKind, Theme } from '@/lib/types'
+import type { BlockKind } from '@/lib/types'
 import { mercatorMeter, mercatorX, mercatorY, type OutlineUnit, type Segments, toSegments } from './outlines'
 import { METERS_PER_VOTE, zoomFactor } from './scale'
-import { SUN } from './sun'
+import { type Sun, SUN } from './sun'
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -103,7 +103,7 @@ export class GroundLayer implements CustomLayerInterface {
   readonly type = 'custom' as const
   readonly renderingMode = '3d' as const
 
-  theme: Theme = 'dusk'
+  sun: Sun = SUN.dusk
   selected: string | null = null
   hovered: string | null = null
   /** 0 lies flat, 1 stands at full height. */
@@ -205,7 +205,7 @@ export class GroundLayer implements CustomLayerInterface {
     this.matrix = Array.from(options.defaultProjectionData.mainMatrix)
     const { shadow, edge } = this
     if (!shadow || !edge) return
-    const sun = SUN[this.theme]
+    const { sun } = this
     for (const group of this.groups.values()) if (group.stale) this.updateVotes(gl, group)
 
     gl.enable(gl.DEPTH_TEST)
@@ -311,6 +311,11 @@ export class GroundLayer implements CustomLayerInterface {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.enable(gl.DEPTH_TEST)
     gl.disable(gl.STENCIL_TEST)
+  }
+
+  /** A block's height in the units the map's ground is measured in. */
+  height(votes: number, geography: BlockKind): number {
+    return votes * this.scale(geography)
   }
 
   private scale(geography: BlockKind): number {

@@ -41,9 +41,17 @@ const style = computed(() => ({ '--tilt': props.tilt, '--away': props.away }))
 .sun {
   left: 34%; right: auto; width: 110vw; height: 420px; margin-left: -55vw; bottom: -210px;
   background: radial-gradient(closest-side, #fff0c2, #ffc37a 14%, #f58f6a99 34%, transparent 72%);
-  opacity: calc(1 - var(--away)); transition: transform var(--sunset);
+  opacity: calc(1 - var(--away)); transition: transform var(--sunset), opacity var(--sunset);
 }
 .day .sun { transform: translate(30vw, -190px) scale(0.5); opacity: 0; }
+/* On narrow screens the sun rises behind the links. A little night above it keeps them readable. */
+@media (max-width: 59.9375em) {
+  .sky::after {
+    content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--header) + 24px); transition: opacity var(--sunset);
+    background: linear-gradient(#170f3dd9 calc(100% - 34px), transparent);
+  }
+  .day .sky::after { opacity: 0; }
+}
 .haze { top: var(--horizon); height: 300px; opacity: calc(1 - var(--away)); }
 .haze.dusk-only { background: radial-gradient(60% 100% at 34% 0, #ff9f7a77, transparent 75%); }
 .haze.day-only { background: linear-gradient(#fff0dc99, transparent); }

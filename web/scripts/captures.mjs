@@ -39,11 +39,12 @@ async function frames(page, name, act, times) {
   cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { got.push([metadata.timestamp * 1000, data]); void cdp.send('Page.screencastFrameAck', { sessionId }) })
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
   await page.waitForTimeout(150)
+  const { writeFile } = await import('node:fs/promises')
+  await page.screenshot({ path: `${dir}/motion-${name}-before.png` })
   const t0 = await page.evaluate(() => Date.now())
   await act()
   await page.waitForTimeout(times.at(-1) + 300)
   await cdp.send('Page.stopScreencast')
-  const { writeFile } = await import('node:fs/promises')
   for (const t of times) {
     const best = got.toSorted((a, b) => Math.abs(a[0] - t0 - t) - Math.abs(b[0] - t0 - t))[0]
     if (best) await writeFile(`${dir}/motion-${name}-${String(t).padStart(4, '0')}ms.png`, Buffer.from(best[1], 'base64'))
@@ -52,7 +53,7 @@ async function frames(page, name, act, times) {
 const STEPS = [0, 225, 450, 675, 900, 1600]
 async function motion(reduced) {
   const page = await open('dusk', '1180x820', reduced ? { reducedMotion: 'reduce' } : {})
-  const times = reduced ? [0, 150] : STEPS
+  const times = reduced ? [0, 150, 300, 600] : STEPS
   const tag = reduced ? 'reduced-' : ''
   await go(page, '/?e=2020-11-03_general')
   await page.getByRole('slider').focus()
@@ -61,7 +62,12 @@ async function motion(reduced) {
   await frames(page, `${tag}to-dusk`, () => page.getByRole('button', { name: 'Switch to dusk' }).click(), times)
   await frames(page, `${tag}to-flat`, () => page.getByRole('button', { name: 'Flat' }).click(), times)
   await frames(page, `${tag}to-3d`, () => page.getByRole('button', { name: '3D' }).click(), times)
-  if (!reduced) await frames(page, 'opening', () => page.reload(), [300, 600, 900, 1200, 1500, 2400])
+  const opener = page.getByRole('button', { name: 'Data table' })
+  await frames(page, `${tag}menu`, () => page.locator('.contest').click(), [0, 100, 250, 500])
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  await frames(page, `${tag}dialog`, () => opener.click(), [0, 100, 250, 500])
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  await frames(page, `${tag}opening`, () => page.reload(), reduced ? [600, 1200, 2400] : [300, 600, 900, 1200, 1500, 2400])
   await done(page)
 }
 async function touch() {
@@ -69,10 +75,10 @@ async function touch() {
   await go(page, '/')
   const cdp = await page.context().newCDPSession(page)
   const shot = (name) => page.screenshot({ path: `${dir}/touch-${name}.png` })
-  const move = async (from, to) => {
+  const move = async (from, to, during) => {
     const at = (k) => from.map(([x, y], id) => ({ id, x: x + (to[id][0] - x) * k, y: y + (to[id][1] - y) * k }))
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
-    for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 12) }); await page.waitForTimeout(16) }
+    for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 12) }); await page.waitForTimeout(16); if (during && i === 7) await shot(during) }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await page.waitForTimeout(1500)
   }
@@ -81,7 +87,10 @@ async function touch() {
   await move([[430, 420]], [[540, 380]]); await shot('2-drag')
   await move([[390, 420], [470, 420]], [[290, 420], [570, 420]]); await shot('3-pinch')
   const s = await page.getByRole('slider').boundingBox()
-  await move([[s.x + s.width - 40, s.y + 25]], [[s.x + s.width * 0.5, s.y + 25]]); await shot('4-timeline')
+  await move([[s.x + s.width - 40, s.y + 25]], [[s.x + s.width * 0.5, s.y + 25]], '4a-timeline-mid-drag'); await shot('4-timeline')
+  const flat = await page.getByRole('button', { name: 'Flat' }).boundingBox()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: flat.x + 20, y: flat.y + 20 }] })
+  await page.waitForTimeout(90); await shot('4b-press'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
   await page.evaluate(() => { document.querySelector('.canvas canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext() })
   await page.waitForTimeout(60); await shot('5-context-lost'); await page.waitForTimeout(4000); await shot('6-context-recovered')
   await done(page)

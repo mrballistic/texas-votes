@@ -10,4 +10,4 @@ export function useMedia(query: string): Readonly<Ref<boolean>> {
 }
 
 export const useReducedMotion = (): Readonly<Ref<boolean>> => useMedia('(prefers-reduced-motion: reduce)')
-export const useWide = (): Readonly<Ref<boolean>> => useMedia('(min-width: 960px)')
+export const useWide = (): Readonly<Ref<boolean>> => useMedia('(min-width: 60em)')

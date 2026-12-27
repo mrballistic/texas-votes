@@ -1,0 +1,29 @@
+# Texas Votes Atlas
+
+> Texas election results from 1992 to 2024 on a 3D map: by county from 1992, by precinct from 1996, with estimates for congressional districts drawn since 1992 and legislative districts drawn since 2012. Unofficial and nonpartisan. For official results, see the Texas Secretary of State.
+
+The pages need JavaScript, but every number is in a plain JSON file described below. No key is needed.
+
+## Pages
+
+- [Explore](https://texasvotes.mrballistic.com/): one contest on the map, with the results and history of any county or precinct
+- [Districts](https://texasvotes.mrballistic.com/districts): one statewide race counted by one or two district plans, with fairness and compactness scores
+- [Sources and methods](https://texasvotes.mrballistic.com/about): where the numbers come from and how they were checked
+
+Links restore a view. Explore reads `e` (election), `c` (contest), `g` (`county` or `precinct`), `u` (place) and `ch` (`congress`, `tx-senate` or `tx-house` lines). For example, Travis County in the 2020 US Senate race: https://texasvotes.mrballistic.com/?e=2020-11-03_general&c=us-senate&u=48453
+
+## Data
+
+- [manifest.json](https://texasvotes.mrballistic.com/data/manifest.json): every election, contest, district plan and source. Start here for the ids below.
+- `/data/results/{election}/{contest}/{county|precinct}.json`: votes for each candidate in each place. `units[i]` is a place and `votes[i]` its votes, in the order of `candidates`. Counties are FIPS codes. For example, [2024 President by county](https://texasvotes.mrballistic.com/data/results/2024-11-05_general/president/county.json).
+- `/data/series/{county|precinct}/{president|governor|us-senate}/{county}.json`: party totals over time
+- `/data/metrics/{plan}/{election}__{contest}.json`: estimated votes by district and the plan's scores
+- [reconciliation.json](https://texasvotes.mrballistic.com/data/reconciliation.json): these totals beside the official ones
+
+## Before you cite a number
+
+- Precinct results are restated: 1996 to 2010 elections are on 2010 precinct lines, and 2012 to 2024 elections are on 2024 lines. Older precinct figures are estimates.
+- Precinct files before 2008 leave out many minor-party votes, up to 2.7% for President, Governor and US Senator. County files include them.
+- District figures are estimates of a statewide race inside district lines, not the results of the district's own election. Votes in a split precinct are divided by land area.
+- The 2022 Governor and 2024 US Senate totals have not been compared with official figures.
+- Say "unofficial" and link to the page you used.

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { mdiChevronDown, mdiFitToScreenOutline, mdiInformationOutline, mdiMinus, mdiPlus } from '@mdi/js'
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import GapChart from '@/components/GapChart.vue'
 import MapLegend from '@/components/MapLegend.vue'
 import PlanMap from '@/components/PlanMap.vue'
+import { useAddress } from '@/composables/useAddress'
 import { useAsync } from '@/composables/useAsync'
+import { useReturnFocus } from '@/composables/useReturnFocus'
 import { useAtlasTheme } from '@/composables/useTheme'
 import { data } from '@/lib/data'
 import {
@@ -18,7 +20,6 @@ import type { OutlineUnit } from '@/map/outlines'
 import { BAD_LINK } from '@/stores/view'
 
 const route = useRoute()
-const router = useRouter()
 const { theme } = useAtlasTheme()
 
 const manifest = useAsync(() => data.manifest())
@@ -31,9 +32,7 @@ watch([manifest.value, () => route.query], ([found, query]) => {
   state.value = openDistricts(found, query)
   notice.value = state.value.bad
 }, { immediate: true })
-watch(state, (s) => {
-  if (s && route.name === 'districts') void router.replace({ query: toQuery(s) })
-}, { deep: true })
+useAddress('districts', () => (state.value ? toQuery(state.value) : null))
 
 const elections = computed(() => (manifest.value.value ? districtElections(manifest.value.value) : []))
 const election = computed(() => elections.value.find((e) => e.id === state.value?.election))
@@ -55,8 +54,16 @@ const metrics = (id: () => string | null | undefined) => {
 const a = metrics(() => state.value?.a)
 const b = metrics(() => state.value?.b)
 const index = useAsync(() => (state.value?.a ? data.planIndex(state.value.a) : null))
+const indexB = useAsync(() => (state.value?.b ? data.planIndex(state.value.b) : null))
 const rows = computed(() => (a.value.value ? metricRows(a.value.value, b.value.value) : []))
-const gaps = computed(() => (index.value.value && state.value ? gapSeries(index.value.value, state.value.contest) : []))
+const gaps = computed(() => [index.value.value, indexB.value.value].flatMap((found) => {
+  const points = found && state.value ? gapSeries(found, state.value.contest) : []
+  return found && points.length ? [{ plan: found.plan_id, points }] : []
+}))
+const seats = computed(() => {
+  const [one, two] = [planA.value?.districts, planB.value?.districts]
+  return one && two && one !== two ? `Plan A has ${one} districts and Plan B has ${two}, so both parties’ counts can move the same way.` : null
+})
 const legend = computed(() => {
   const m = a.value.value?.computable ? a.value.value : b.value.value?.computable ? b.value.value : null
   return m ? districtResult({ ...m, districts: m.districts.map((d) => ({ ...d, other: 0 })) }) : null
@@ -84,6 +91,7 @@ watch(() => planB.value === null, () => { maps().forEach((m) => m?.reset()) })
 
 const asked = ref<MetricId | null>(null)
 const open = computed({ get: () => asked.value !== null, set: (on) => { if (!on) asked.value = null } })
+const back = useReturnFocus(() => open.value)
 const help = computed(() => (asked.value ? explain(asked.value, a.value.value?.p1 ?? 'REP', a.value.value?.p2 ?? 'DEM') : null))
 const NONE: readonly OutlineUnit[] = []
 </script>
@@ -135,11 +143,11 @@ const NONE: readonly OutlineUnit[] = []
 
       <section class="maps" :class="{ two: planB }" aria-label="District maps">
         <PlanMap
-          v-if="planA" ref="first" :plan="planA" :metrics="a.value.value" :theme="theme" :flat="flat"
+          v-if="planA" ref="first" :title="planB ? 'Plan A' : ''" :plan="planA" :metrics="a.value.value" :theme="theme" :flat="flat"
           :counties="counties.value.value?.units ?? NONE" @moved="follow(second, $event)"
         />
         <PlanMap
-          v-if="planB" ref="second" :plan="planB" :metrics="b.value.value" :theme="theme" :flat="flat"
+          v-if="planB" ref="second" title="Plan B" :plan="planB" :metrics="b.value.value" :theme="theme" :flat="flat"
           :counties="counties.value.value?.units ?? NONE" @moved="follow(first, $event)"
         />
       </section>
@@ -151,7 +159,7 @@ const NONE: readonly OutlineUnit[] = []
           <button type="button" aria-label="Zoom out" @click="first?.zoomBy(-1)"><v-icon :icon="mdiMinus" /></button>
           <button type="button" aria-label="Reset view" @click="maps().forEach((m) => m?.reset())"><v-icon :icon="mdiFitToScreenOutline" /></button>
         </div>
-        <MapLegend v-if="legend" :result="legend" :theme="theme" :flat="flat" />
+        <MapLegend v-if="legend" :result="legend" :theme="theme" :flat="flat" :places="0" />
       </div>
 
       <div class="facts" :class="{ two: planB }">
@@ -181,23 +189,24 @@ const NONE: readonly OutlineUnit[] = []
               </tbody>
             </table>
           </div>
-          <p class="small soft">District totals are estimates: precinct votes are divided among districts by land area.</p>
+          <p v-if="seats" class="small soft">{{ seats }}</p>
+          <p class="small soft">District totals are estimates: precinct votes are divided among districts by land area. Codes such as {{ planA?.id ?? 'PLANC2193' }} are the Legislature’s own plan numbers.</p>
         </section>
         <section>
-          <h2>Efficiency gap over time, {{ planA?.id }}</h2>
+          <h2>Efficiency gap over time</h2>
           <p class="soft">The same lines, run against every election since 1996 for this office. Dashed rules mark the 7% reference.</p>
-          <GapChart v-if="gaps.length" :points="gaps" :current="state.election" :theme="theme" @select="pickElection" />
+          <GapChart v-if="gaps.length" :lines="gaps" :current="state.election" :theme="theme" @select="pickElection" />
           <p v-else-if="!index.loading.value" class="soft">No election can be computed for this plan and office.</p>
         </section>
       </div>
     </template>
-    <v-dialog v-model="open" max-width="520" aria-labelledby="help-title">
+    <v-dialog v-model="open" max-width="520" aria-labelledby="help-title" @after-leave="back()">
       <div v-if="help" class="help">
         <h2 id="help-title">{{ help.name }}</h2>
         <p>{{ help.meaning }}</p>
         <p class="formula">{{ help.formula }}</p>
-        <p>{{ help.sign }}</p>
-        <p>District totals are estimates: precinct votes are divided among districts by land area.</p>
+        <p v-if="help.sign">{{ help.sign }}</p>
+        <p v-if="help.estimate">District totals are estimates: precinct votes are divided among districts by land area.</p>
         <v-btn variant="flat" color="primary" @click="open = false">Close</v-btn>
       </div>
     </v-dialog>
@@ -223,16 +232,17 @@ h1 { font-size: 2.25rem; font-weight: 750; letter-spacing: -0.025em; }
 .chambers, .tools { display: flex; padding: 3px; background: var(--panel-raised); border-radius: var(--radius); }
 .chambers button, .tools button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 4px; font-weight: 600; font-size: 0.9375rem; }
 .tools button { padding: 0 10px; }
-.chambers button:hover, .tools button:hover { background: var(--line); }
+@media (hover: hover) { .chambers button:hover, .tools button:hover { background: var(--line); } }
 .chambers button[aria-pressed='true'], .tools button[aria-pressed='true'] { background: var(--go); color: var(--go-ink); }
 label { display: grid; gap: 4px; font-size: 0.875rem; }
 label span { position: relative; display: block; }
 label .v-icon { position: absolute; right: 10px; top: 14px; pointer-events: none; }
 select { font: inherit; font-size: 1rem; font-weight: 600; color: inherit; appearance: none; background: var(--panel-raised); border: 0; border-radius: var(--radius); min-height: 48px; padding: 0 38px 0 14px; cursor: pointer; width: 100%; text-overflow: ellipsis; }
-.maps { display: grid; gap: 3px; height: min(620px, 66dvh); }
+.maps { display: grid; gap: 3px; height: min(620px, 66svh); }
 .maps.two { grid-template-columns: 1fr 1fr; }
 .under { display: flex; flex-wrap: wrap; align-items: start; gap: 18px 40px; padding-block: 18px; }
 .under :deep(ul) { grid-template-columns: auto auto; column-gap: 32px; }
+.under :deep(.scale) { margin-top: 0; }
 .facts { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px 56px; margin-top: 22px; }
 .facts.two { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .facts h2 { font-size: 1.5rem; margin-bottom: 10px; }
@@ -244,22 +254,22 @@ tbody th { font-weight: 500; }
 td { font-weight: 650; }
 .measure { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.25; }
 .info { flex: none; min-width: 44px; min-height: 44px; color: var(--link); border-radius: 50%; vertical-align: middle; }
-.info:hover { background: var(--panel-raised); }
+@media (hover: hover) { .info:hover { background: var(--panel-raised); } }
 .failed { color: var(--alarm); }
 .failed button { min-height: 44px; color: var(--link); text-decoration: underline; }
 .help { background: var(--panel); padding: 26px; border-radius: var(--radius); display: grid; gap: 14px; justify-items: start; }
 .formula { justify-self: stretch; padding: 12px 14px; background: var(--panel-raised); border-radius: 4px; font-weight: 600; }
-.broken { min-height: 60dvh; display: grid; place-content: center; justify-items: center; gap: 14px; }
+.broken { min-height: 60svh; display: grid; place-content: center; justify-items: center; gap: 14px; }
 /* Both plans share a row, so neither is stranded. */
-@media (max-width: 1279px) { .fields { max-width: 860px; } .fields label { flex: 1 1 auto; } .fields .plan { flex-basis: 40%; } }
-@media (max-width: 959px) {
+@media (max-width: 79.9375em) { .fields { max-width: 860px; } .fields label { flex: 1 1 auto; } .fields .plan { flex-basis: 40%; } }
+@media (max-width: 59.9375em) {
   .ask, .under, .facts { padding-inline: 14px; }
   h1 { font-size: 1.75rem; }
-  .maps.two { grid-template-columns: 1fr; grid-auto-rows: 1fr; height: max(720px, 88dvh); }
+  .maps.two { grid-template-columns: 1fr; grid-auto-rows: 1fr; height: max(720px, 88svh); }
   .facts, .facts.two { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 559px) { .under :deep(ul) { grid-template-columns: auto; } .maps { height: 54dvh; } }
-@media (max-width: 699px) {
+@media (max-width: 34.9375em) { .under :deep(ul) { grid-template-columns: auto; } .maps { height: 54svh; } }
+@media (max-width: 43.6875em) {
   .fields .plan { flex-basis: 100%; }
   /* Three columns of words do not fit a phone: each measure becomes its own block. */
   .two table, .two tbody { display: block; }

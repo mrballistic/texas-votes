@@ -17,6 +17,8 @@ export const mercatorY = (lat: number): number =>
 
 const EARTH = 40_075_016.68
 /** Mercator height of one meter, measured the way MapLibre measures extrusions. */
+export const longitude = (x: number): number => x * 360 - 180
+export const latitude = (y: number): number => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI
 export const mercatorMeter = (lat: number): number =>
   1 / (EARTH * Math.cos((lat * Math.PI) / 180))
 

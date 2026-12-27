@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bars, csv, tableRows, trend } from './rows'
+import { bars, csv, leading, tableRows, trend } from './rows'
 import type { ContestResult, Series } from './types'
 
 const result: ContestResult = {
@@ -59,5 +59,16 @@ describe('trend', () => {
   it('is null when the place has nothing', () => {
     expect(trend(series, 'empty')).toBeNull()
     expect(trend(series, 'missing')).toBeNull()
+  })
+})
+
+describe('the candidates worth showing first', () => {
+  const list = (...shares: number[]) => shares.map((share, index) => ({ index, name: `C${index}`, party: 'OTH' as const, votes: share * 100, share }))
+  it('are the top two and anyone over 5%', () => {
+    expect(leading(list(0.5, 0.3, 0.1, 0.04, 0.03, 0.03))).toHaveLength(3)
+    expect(leading(list(0.96, 0.02, 0.01, 0.01))).toHaveLength(2)
+  })
+  it('are everyone when only one would be left out', () => {
+    expect(leading(list(0.56, 0.42, 0.02))).toHaveLength(3)
   })
 })

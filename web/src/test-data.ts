@@ -1,7 +1,7 @@
 import type { Contest, Election, Geography, Manifest } from '@/lib/types'
 
 const contest = (id: string, name: string, geographies: Geography[]): Contest => ({
-  id, name, group: name, district: null,
+  id, name, group: name.split(',')[0] ?? name, district: Number(/-(\d+)$/.exec(id)?.[1]) || null,
   index: ['president', 'governor', 'us-senate'].includes(id), geographies,
 })
 
@@ -37,7 +37,7 @@ export const manifest: Manifest = {
     election('2020-03-03_primary-rep', 'new', [P], { type: 'primary', primary_party: 'REP' }),
     election('2020-11-03_general', 'new', [P, S]),
     election('2022-11-08_general', 'new', [G], { missing_districts: [6, 11] }),
-    election('2024-11-05_general', 'new', [P, S]),
+    election('2024-11-05_general', 'new', [P, S, ['us-house-7', 'US Representative, District 7']]),
   ],
   vintages: [
     { id: 'old', pmtiles: 'geo/old.pmtiles', first_election: '2008-11-04_general', last_election: '2008-11-04_general' },

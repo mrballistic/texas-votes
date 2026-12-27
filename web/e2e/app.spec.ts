@@ -31,6 +31,7 @@ test('opens on the latest presidential election @phone', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('President')
   await expect(page.getByRole('heading', { name: 'Statewide' })).toBeVisible()
+  await expect(page.getByText('No votes for this contest here.')).toHaveCount(0)
   await expect(page).toHaveTitle('President, 2020 | Texas Votes Atlas')
   await settled(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
@@ -46,7 +47,21 @@ test('choosing a county on the map shows its results and history @phone', async 
   await expect(page).toHaveURL(/u=48201/)
   await expect(page.getByRole('group', { name: /Share of votes/ })).toBeVisible()
   // A tap must not leave a tooltip behind.
-  if (hasTouch) await expect(page.locator('.tip')).toHaveCount(0)
+  if (hasTouch) await expect(page.locator('.sight > .tip')).toHaveCount(0)
+})
+
+test('a tap on a phone answers on the map itself @phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone')
+  await page.goto('/')
+  await settled(page)
+  const { x, y } = await harris(page)
+  await page.touchscreen.tap(x, y)
+  const card = page.getByRole('button', { name: 'See all results for Harris County' })
+  await expect(card).toBeInViewport()
+  // The map makes room, so the card never covers the county just picked.
+  await page.waitForTimeout(700)
+  const place = await harris(page)
+  expect(place.y).toBeLessThan((await card.boundingBox())?.y ?? 0)
 })
 
 test('pinching zooms and dragging pans', async ({ page, browserName }) => {
@@ -90,7 +105,7 @@ test('the timeline moves with the keyboard and keeps the contest', async ({ page
 
 test('a link that names missing data falls back and says so', async ({ page }) => {
   await page.goto('/?e=1850-01-01_general')
-  await expect(page.getByText('That link pointed to data that is not available.')).toBeVisible()
+  await expect(page.getByText('Part of that link didn’t match our data.')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('President')
 })
 
@@ -125,7 +140,7 @@ test('places outside a contest are gray, not the last winner', async ({ page }) 
   await page.getByText(/District 10/).last().click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('District 10')
   await expect.poll(harrisColor).toContain('#4b4460')
-  await expect(page.getByRole('heading', { name: 'Whole district' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'District 10', exact: true })).toBeVisible()
 })
 
 test('a result that fails to load never leaves old numbers under a new heading', async ({ page }) => {
@@ -150,6 +165,32 @@ test('each view is as you left it when you come back', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'One election, different lines' })).toBeVisible()
   await page.getByRole('link', { name: 'Explore' }).click()
   await expect(page.getByRole('heading', { name: 'Harris County' })).toBeVisible()
+})
+
+test('each page describes itself to link previews, and a wrong address is a real 404', async ({ page }) => {
+  const districts = await page.request.get('/districts?a=PLANC2193')
+  expect(districts.status()).toBe(200)
+  const html = await districts.text()
+  expect(html).toContain('<title>Districts | Texas Votes Atlas</title>')
+  expect(html).toContain('share-districts.png')
+  expect(districts.headers()['content-security-policy']).toContain("default-src 'self'")
+  expect((await page.request.get('/share-districts.png')).ok()).toBe(true)
+  const lost = await page.goto('/no-such-page')
+  expect(lost?.status()).toBe(404)
+  await page.getByRole('link', { name: 'Open the Texas Votes Atlas' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('President')
+})
+
+test('nothing on the site breaks the security policy', async ({ page }) => {
+  const blocked: string[] = []
+  page.on('console', (m) => { if (/Content.Security.Policy/i.test(m.text())) blocked.push(m.text()) })
+  await page.goto('/')
+  await settled(page)
+  await page.goto('/districts')
+  await expect(page.getByRole('heading', { name: 'One election, different lines' })).toBeVisible()
+  await page.goto('/about')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(blocked).toEqual([])
 })
 
 test('text changes color along with the sky, never ahead of it', async ({ page }) => {
@@ -190,6 +231,193 @@ test('reduced motion removes autoplay', async ({ page }) => {
   await page.goto('/')
   await settled(page)
   await expect(page.getByRole('button', { name: 'Play through elections' })).toHaveCount(0)
+  // Without the button, the slider once fell into a column of no width.
+  const track = await page.locator('.track').boundingBox()
+  expect(track?.width).toBeGreaterThan(300)
+  await page.mouse.click((track?.x ?? 0) + 2, (track?.y ?? 0) + 20)
+  await expect(page).toHaveURL(/e=1992/)
+})
+
+test('reduced motion changes the theme at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const color = await page.evaluate(async () => {
+    document.querySelector<HTMLElement>('header .theme')?.click()
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
+    return getComputedStyle(document.querySelector('.panel, h1') ?? document.body).color
+  })
+  expect(color).toBe('rgb(34, 24, 61)')
+})
+
+test('text stays readable at every moment of a theme change', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Statewide' })).toBeVisible()
+  await page.waitForTimeout(500)
+  const lowest = await page.evaluate(async () => {
+    const light = (color: string) => {
+      const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number).map((c) => c / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const panel = document.querySelector('.panel')
+    document.querySelector<HTMLElement>('header .theme')?.click()
+    let lowest = 21
+    for (const end = performance.now() + 900; performance.now() < end;) {
+      await new Promise(requestAnimationFrame)
+      if (!panel) return 0
+      const { color, backgroundColor } = getComputedStyle(panel)
+      const [a, b] = [light(color), light(backgroundColor)]
+      lowest = Math.min(lowest, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+    }
+    return lowest
+  })
+  expect(lowest).toBeGreaterThan(2)
+})
+
+test('Back undoes the last choice', async ({ page }) => {
+  await page.goto('/')
+  await settled(page)
+  await page.getByLabel('Find a county or city').fill('Travis')
+  await page.getByRole('option', { name: 'Travis County' }).click()
+  await expect(page.getByRole('heading', { name: 'Travis County' })).toBeVisible()
+  await page.getByRole('slider').press('Home')
+  await expect(page).toHaveURL(/e=1992/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\?u=48453$/)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Statewide' })).toBeVisible()
+})
+
+test('a map that loses its graphics comes back where it was', async ({ page }) => {
+  await page.goto('/')
+  await settled(page)
+  await atlas(page, 'a.fit([-98, 30, -97, 31])')
+  await page.waitForTimeout(400)
+  await page.waitForFunction(() => !(window as unknown as { atlas: Atlas }).atlas.map.isMoving())
+  const before = await atlas<number>(page, 'a.map.getZoom()')
+  await page.evaluate(() => {
+    const w = window as unknown as { atlas?: unknown }
+    delete w.atlas
+    document.querySelector<HTMLCanvasElement>('.canvas canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  })
+  await page.waitForFunction(() => 'atlas' in window)
+  await page.waitForFunction(() => ((window as unknown as { atlas: Atlas }).atlas.look('48201')?.h ?? 0) > 0)
+  // At full height at once, in the same place: no second opening.
+  expect(await atlas<number>(page, 'a.ground.rise')).toBe(1)
+  expect(await atlas<number>(page, 'a.map.getZoom()')).toBeCloseTo(before, 1)
+})
+
+test('names never slide under the heading', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await page.goto('/')
+  await settled(page)
+  const hidden = await page.evaluate(() => {
+    const heading = document.querySelector('.heading')?.getBoundingClientRect()
+    return heading && [...document.querySelectorAll<HTMLElement>('.labels span')].filter((l) => {
+      const b = l.getBoundingClientRect()
+      return l.style.opacity === '1' && b.left < heading.right && b.right > heading.left && b.top < heading.bottom && b.bottom > heading.top
+    }).length
+  })
+  expect(hidden).toBe(0)
+})
+
+test('a picked county shows its history without scrolling on an iPad', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await page.goto('/?u=48453')
+  const chart = page.getByRole('group', { name: /Share of votes/ })
+  await expect(chart).toBeVisible()
+  const [panel, svg] = await Promise.all([page.locator('.panel').boundingBox(), chart.boundingBox()])
+  expect((panel?.y ?? 0) + (panel?.height ?? 0) - (svg?.y ?? 0)).toBeGreaterThan(120)
+})
+
+test('focus returns to where it was after a dialog, and to the results after a choice', async ({ page }) => {
+  await page.goto('/')
+  const opener = page.getByRole('button', { name: 'Data table' })
+  await opener.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await expect(opener).toBeFocused()
+  await opener.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Harris County' }).click()
+  await expect(page.getByRole('heading', { name: 'Harris County' })).toBeFocused()
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(page.getByRole('heading', { name: 'Statewide' })).toBeFocused()
+  await page.goto('/districts')
+  const about = page.getByRole('button', { name: 'About Efficiency gap' })
+  await about.click()
+  await page.keyboard.press('Escape')
+  await expect(about).toBeFocused()
+})
+
+test('chart years answer to the space bar', async ({ page }) => {
+  await page.goto('/?u=48201')
+  await page.getByRole('button', { name: /^2012: .*Show this election/ }).press(' ')
+  await expect(page).toHaveURL(/e=2012/)
+})
+
+test('a map whose shapes fail to load says so and can try again', async ({ page }) => {
+  await page.route('**/*.pmtiles', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toContainText('The map failed to load')
+  await page.unroute('**/*.pmtiles')
+  await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click()
+  await settled(page)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a page whose code is gone says so instead of doing nothing', async ({ page }) => {
+  await page.goto('/')
+  await settled(page)
+  await page.route('**/assets/DistrictsView*', (route) => route.abort())
+  await page.getByRole('link', { name: 'Districts' }).click()
+  await expect(page.getByRole('alert')).toContainText('That page failed to load')
+  await page.unroute('**/assets/DistrictsView*')
+  await page.getByRole('alert').getByRole('button', { name: 'Reload' }).click()
+  await expect(page.getByRole('heading', { name: 'One election, different lines' })).toBeVisible()
+})
+
+test('swiping up from the timeline keeps the election, and a tap still picks one', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can send raw touches')
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/')
+  await settled(page)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+  const track = await page.locator('.track').boundingBox()
+  const [x, y] = [(track?.x ?? 0) + (track?.width ?? 0) * 0.5, (track?.y ?? 0) + 20]
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] })
+  await touch('touchStart', y)
+  for (let i = 1; i <= 10; i++) await touch('touchMove', y - i * 20)
+  await touch('touchEnd')
+  await page.waitForTimeout(400)
+  await expect(page).not.toHaveURL(/e=/)
+  await page.evaluate(() => { scrollTo(0, 0) })
+  await touch('touchStart', y)
+  await touch('touchEnd')
+  await expect(page).toHaveURL(/e=/)
+})
+
+test('one finger scrolls past the district maps', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium' || !test.info().project.name.startsWith('desktop'), 'Only Chromium can send raw touches')
+  const context = await page.context().browser()?.newContext({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 }, baseURL: 'http://localhost:4179' })
+  if (!context) throw new Error('No browser')
+  const tablet = await context.newPage()
+  await tablet.goto('/districts')
+  await expect(tablet.locator('.plan canvas')).toBeVisible()
+  await tablet.waitForTimeout(1500)
+  const box = await tablet.locator('.plan canvas').boundingBox()
+  const cdp = await context.newCDPSession(tablet)
+  await cdp.send('Input.synthesizeScrollGesture', { x: (box?.x ?? 0) + 400, y: (box?.y ?? 0) + 350, yDistance: -250, gestureSourceType: 'touch' })
+  expect(await tablet.evaluate(() => scrollY)).toBeGreaterThan(100)
+  await context.close()
+})
+
+test('filled buttons look like buttons', async ({ page }) => {
+  await page.goto('/districts')
+  await page.getByRole('button', { name: 'About Efficiency gap' }).click()
+  const close = page.getByRole('button', { name: 'Close' })
+  await expect(close).toBeVisible()
+  expect(await close.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
 })
 
 test('a failed contest file offers a retry', async ({ page }) => {
@@ -211,7 +439,7 @@ test('two plans compare side by side', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Difference (B minus A)' })).toBeVisible()
   await expect(page.locator('.plan canvas')).toHaveCount(2)
   await page.getByRole('button', { name: 'About Efficiency gap' }).click()
-  await expect(page.getByRole('dialog')).toContainText('votes P2 wasted')
+  await expect(page.getByRole('dialog')).toContainText('votes Democrats wasted')
 })
 
 test('sources and checks are listed', async ({ page }) => {

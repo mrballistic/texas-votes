@@ -12,11 +12,11 @@ const BASE = 2 ** -0.72
 export const zoomFactor = (zoom: number): number =>
   BASE ** (Math.min(Math.max(zoom, FROM), TO) - FROM)
 
-/** `zoomFactor` as a style expression over each block's votes. */
-export function heightExpression(geography: BlockKind, rise = 1): ExpressionSpecification {
+/** `zoomFactor` as a style expression over each block's votes. It never changes, because a new one makes MapLibre rebuild every tile. */
+export function heightExpression(geography: BlockKind): ExpressionSpecification {
   const votes: ExpressionSpecification = ['coalesce', ['feature-state', 'h'], 0]
   const meters = (factor: number): ExpressionSpecification => [
-    '*', votes, METERS_PER_VOTE[geography] * factor * rise,
+    '*', votes, METERS_PER_VOTE[geography] * factor,
   ]
   return [
     'interpolate', ['exponential', BASE], ['zoom'],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { manifest } from '@/test-data'
-import { districtLooks, districtResult, gapSeries, metricRows, openDistricts, planLabel, toQuery, whyNot } from './districts'
+import { districtLooks, districtResult, explain, gapSeries, metricRows, openDistricts, planLabel, seatOrder, toQuery, whyNot } from './districts'
 import { NO_DATA, toLook } from './looks'
 import type { DistrictMetrics, PlanContestMetrics, PlanMetricsIndex } from './types'
 
@@ -57,6 +57,27 @@ describe('district map', () => {
   })
 })
 
+describe('seats in a row', () => {
+  it('runs from the safest seat of one party to the safest of the other', () => {
+    const m = metrics({ districts: [d(1, 51, 49), d(2, 20, 80), d(3, 90, 10), d(4, 45, 55), d(5, 30, 20, 50, 'IND')] })
+    expect(seatOrder(m)).toEqual(['3', '1', '5', '4', '2'])
+  })
+  it('has none when they cannot be computed', () => {
+    expect(seatOrder(metrics({ computable: false }))).toEqual([])
+  })
+})
+
+describe('explanations', () => {
+  it('name the parties and never say P1 or P2', () => {
+    for (const id of ['seats', 'votes', 'gap', 'median', 'polsby', 'reock'] as const)
+      expect(JSON.stringify(explain(id, 'REP', 'DEM'))).not.toMatch(/P[12]\b/)
+    expect(explain('gap', 'REP', 'DEM').formula).toBe('(votes Democrats wasted − votes Republicans wasted) ÷ all votes for the two parties')
+  })
+  it('call only vote measures estimates', () => {
+    expect([explain('gap', 'REP', 'DEM').estimate, explain('reock', 'REP', 'DEM').estimate]).toEqual([true, false])
+  })
+})
+
 describe('metrics', () => {
   it('names the party a score favors', () => {
     const rows = metricRows(metrics(), null)
@@ -72,9 +93,18 @@ describe('metrics', () => {
     const rows = metricRows(metrics(), metrics({ efficiency_gap: -0.026, mean_reock: 0.4, districts: [d(1, 10, 90), d(2, 1, 9), d(3, 6, 4)] }))
     const row = (id: string) => rows.find((r) => r.id === id)
     expect(row('gap')?.b).toBe('2.6% for Democrats')
-    expect(row('gap')?.difference).toBe('15.0% toward Democrats')
+    expect(row('gap')?.difference).toBe('15.0 points toward Democrats')
     expect(row('seats')?.difference).toBe('1 more Democratic')
     expect(row('reock')?.difference).toBe('+0.029')
+  })
+  it('counts each party on its own when the plans differ in size', () => {
+    const seats = (r: number, dem: number) => metrics({ districts: [
+      ...Array.from({ length: r }, (_, i) => d(i, 6, 4)), ...Array.from({ length: dem }, (_, i) => d(50 + i, 4, 6))] })
+    const difference = (a: PlanContestMetrics, b: PlanContestMetrics) => metricRows(a, b).find((r) => r.id === 'seats')?.difference
+    expect(difference(seats(27, 11), seats(26, 10))).toBe('1 fewer Republican, 1 fewer Democratic')
+    expect(difference(seats(24, 12), seats(27, 11))).toBe('3 more Republican, 1 fewer Democratic')
+    expect(difference(seats(24, 12), seats(24, 14))).toBe('2 more Democratic')
+    expect(difference(seats(24, 12), seats(24, 12))).toBe('No change')
   })
   it('says why a pair has no numbers', () => {
     expect(whyNot(metrics({ computable: false, reason: 'split_counties', split_counties: ['1', '2'] })))
@@ -93,5 +123,5 @@ describe('metrics', () => {
 
 it('labels plans by their years', () => {
   const [one] = manifest.plans
-  expect(one && planLabel(one)).toBe('PLANC1 (2012 to 2020)')
+  expect(one && planLabel(one)).toBe('2012 to 2020 lines (PLANC1)')
 })

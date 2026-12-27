@@ -1,4 +1,4 @@
-.PHONY: setup data fixtures dev build check check-pipeline check-web e2e
+.PHONY: deploy-data setup data fixtures dev build check check-pipeline check-web e2e
 
 setup:
 	cd pipeline && uv sync
@@ -15,6 +15,10 @@ dev:
 
 build:
 	cd web && npm run build
+
+# Upload the election data. The app itself deploys when a version tag is pushed.
+deploy-data:
+	deploy/push_data.sh
 
 check: check-pipeline check-web e2e
 

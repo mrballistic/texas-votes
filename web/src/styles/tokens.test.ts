@@ -20,9 +20,7 @@ describe.each(['dusk', 'day'] as const)('contrast at %s', (theme) => {
     expect(contrast(t[ink] ?? '', t[ground] ?? '')).toBeGreaterThanOrEqual(4.5)
   })
   it('timeline text reads along the whole strip', () => {
-    const colors = stops(t['strip-bg'])
-    expect(colors).toHaveLength(3)
-    for (const color of colors) expect(contrast(t['go-ink'] ?? '', color)).toBeGreaterThanOrEqual(4.5)
+    for (const color of [t['strip-1'], t['strip-2'], t.go]) expect(contrast(t['go-ink'] ?? '', color ?? '')).toBeGreaterThanOrEqual(4.5)
   })
   it('navigation reads over the sky behind it', () => {
     for (const color of stops(t['header-bg'])) expect(contrast(t['sky-ink'] ?? '', color)).toBeGreaterThanOrEqual(4.5)

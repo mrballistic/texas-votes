@@ -119,6 +119,68 @@ describe('moving between elections', () => {
   })
 })
 
+describe('a race for one district', () => {
+  it('opens by precinct with its lines on, since whole counties would overstate it', () => {
+    const view = open()
+    view.selectContest('us-house-7')
+    expect([view.geography, view.chamber]).toEqual(['precinct', 'congress'])
+    view.selectContest('us-senate')
+    expect([view.geography, view.chamber]).toEqual(['county', 'none'])
+  })
+  it('leaves choices made since then alone', () => {
+    const view = open()
+    view.selectContest('us-house-7')
+    view.setChamber('tx-senate')
+    view.selectContest('president')
+    expect(view.chamber).toBe('tx-senate')
+  })
+})
+
+describe('changing between counties and precincts', () => {
+  it('keeps the county as the place to look, and returns to it', () => {
+    const view = open({ u: '48201' })
+    view.setGeography('precinct')
+    expect([view.unit, view.within]).toEqual([null, '48201'])
+    view.setGeography('county')
+    expect([view.unit, view.within]).toEqual(['48201', null])
+  })
+  it('selects the county a precinct belongs to', () => {
+    const view = open({ g: 'precinct', u: 'new:48453-0001' })
+    view.setGeography('county')
+    expect(view.unit).toBe('48453')
+  })
+  it('goes back to precincts after passing an election without them', () => {
+    const view = open({ g: 'precinct' })
+    view.selectElection('1992-11-03_general')
+    expect(view.geography).toBe('county')
+    view.selectElection('2020-11-03_general')
+    expect(view.geography).toBe('precinct')
+  })
+  it('stays with counties when a contest has no precincts', () => {
+    const view = open({ e: '1992-11-03_general' })
+    view.setGeography('precinct')
+    expect(view.geography).toBe('county')
+  })
+  it('finds a county from either', () => {
+    const view = open()
+    view.findCounty('48201')
+    expect(view.unit).toBe('48201')
+    view.setGeography('precinct')
+    view.findCounty('48453')
+    expect([view.unit, view.within, view.geography]).toEqual([null, '48453', 'precinct'])
+  })
+})
+
+describe('an election without the chosen contest', () => {
+  it('says what it shows instead, until the contest is back', () => {
+    const view = open()
+    view.selectElection('2022-11-08_general')
+    expect(view.notice).toBe('There was no race for President in 2022. This is Governor.')
+    view.selectElection('2020-11-03_general')
+    expect(view.notice).toBeNull()
+  })
+})
+
 describe('playback', () => {
   it('advances through elections that have the contest and stops at the last', () => {
     const view = open({ e: '1992-11-03_general' })
@@ -128,6 +190,16 @@ describe('playback', () => {
     vi.advanceTimersByTime(1500 * 3)
     expect(view.election.id).toBe('2024-11-05_general')
     expect(view.playing).toBe(false)
+  })
+  it('waits for a slow result instead of running ahead of it', () => {
+    const view = open({ e: '1992-11-03_general' })
+    view.play()
+    view.busy = true
+    vi.advanceTimersByTime(1500 * 3)
+    expect(view.election.id).toBe('1992-11-03_general')
+    view.busy = false
+    vi.advanceTimersByTime(1500)
+    expect(view.election.id).toBe('2008-11-04_general')
   })
   it('starts again from the first election when played at the end', () => {
     const view = open()

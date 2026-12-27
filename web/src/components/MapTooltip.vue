@@ -5,10 +5,10 @@ import { inkOf } from '@/lib/looks'
 import { bars } from '@/lib/rows'
 import type { ContestResult, Theme } from '@/lib/types'
 
-const props = defineProps<{ result: ContestResult; unit: string; name: string; x: number; y: number; theme: Theme }>()
+const props = defineProps<{ result: ContestResult; unit: string; name: string; x: number; y: number; theme: Theme; /** Two leaders and nothing else, where room is short. */ brief?: boolean }>()
 const box = useTemplateRef<HTMLDivElement>('box')
 const all = computed(() => bars(props.result, props.unit))
-const top = computed(() => all.value.filter((b) => b.index !== null).slice(0, 3))
+const top = computed(() => all.value.filter((b) => b.index !== null).slice(0, props.brief ? 2 : 3))
 const total = computed(() => all.value.reduce((sum, b) => sum + b.votes, 0))
 const flip = computed(() => {
   const room = box.value?.parentElement
@@ -31,7 +31,7 @@ const style = computed(() => ({
         <span class="soft">{{ formatVotes(bar.votes) }}</span>
       </li>
     </ul>
-    <p class="small soft">{{ top.length ? `${formatVotes(total)} votes cast` : 'No votes for this contest.' }}</p>
+    <p v-if="!brief || !top.length" class="small soft">{{ top.length ? `${formatVotes(total)} votes cast` : 'No votes for this contest.' }}</p>
   </div>
 </template>
 

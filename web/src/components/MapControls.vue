@@ -32,10 +32,11 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
       <div class="group" role="group" aria-label="Shapes">
         <button
           v-for="[id, name] in GEOGRAPHIES" :key="id" type="button" :aria-pressed="view.geography === id"
-          :disabled="id === 'precinct' && noPrecincts" :title="id === 'precinct' ? why : undefined" @click="view.setGeography(id)"
+          :disabled="id === 'precinct' && noPrecincts" @click="view.setGeography(id)"
         >{{ name }}</button>
       </div>
     </div>
+    <p v-if="why" class="small plan">{{ why }}.</p>
     <label class="lines">
       <span class="sr-only">District lines</span>
       <select :value="view.chamber" @change="view.setChamber(($event.target as HTMLSelectElement).value as Overlay)">
@@ -61,12 +62,12 @@ const noShapes = computed(() => view.chamber !== 'none' && !view.plan?.has_geome
 .tools { gap: 0; }
 .group button, .tools button {
   min-height: 38px; min-width: 40px; padding: 0 12px; border-radius: 4px; font-weight: 600; font-size: 0.875rem;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color 150ms, color 150ms;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .tools button:not(.table) { padding: 0; }
-.controls button:hover { background: var(--panel-raised); }
+@media (hover: hover) { .controls button:hover { background: var(--panel-raised); } }
 .controls button[aria-pressed='true'] { background: var(--go); color: var(--go-ink); }
-.controls button:disabled { color: var(--ink-soft); cursor: not-allowed; background: none; text-decoration: line-through; }
+.controls button:disabled { color: var(--ink-soft); cursor: not-allowed; background: none; opacity: 0.7; }
 .lines { position: relative; }
 .lines .v-icon { position: absolute; right: 10px; top: 12px; pointer-events: none; }
 .plan { padding: 3px 10px; border-radius: 4px; background: var(--panel); }
@@ -74,5 +75,5 @@ select {
   font: inherit; font-size: 0.875rem; font-weight: 600; color: inherit; background: var(--panel);
   appearance: none; border: 0; border-radius: var(--radius); min-height: 44px; padding: 0 38px 0 14px; cursor: pointer;
 }
-@media (pointer: coarse), (max-width: 959px) { .group button, .tools button { min-height: 44px; min-width: 44px; } }
+@media (pointer: coarse), (max-width: 59.9375em) { .group button, .tools button { min-height: 44px; min-width: 44px; } }
 </style>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useMedia'
 import { data } from '@/lib/data'
-import { type MapLabel, unitAt } from '@/lib/labels'
+import { behind, type Box, type MapLabel, type Sight, uncrowded, unitAt } from '@/lib/labels'
 import type { BlockKind, Theme } from '@/lib/types'
-import type { BlockMapController, BlockSet, Padding } from '@/map/controller'
+import type { BlockMapController, BlockSet, Padding, Resume } from '@/map/controller'
 import type { Camera } from '@/map/frame'
 import type { Look } from '@/map/morph'
-import type { OutlineUnit } from '@/map/outlines'
+import { latitude, longitude, mercatorX, mercatorY, type OutlineUnit } from '@/map/outlines'
 
 const props = defineProps<{
   blocks: BlockSet
@@ -26,16 +26,24 @@ const props = defineProps<{
   describe: (id: string) => string
   /** On a page that scrolls, the wheel moves the page until the visitor clicks the map. */
   pageScrolls?: boolean
+  /** What the map shows and where else to read it, for a screen reader. */
+  name: string
+  /** Start where the last map was when it lost its graphics. */
+  resume?: Resume | null
+  /** Elements drawn over the map; names never slide under them. */
+  over?: readonly (HTMLElement | null | undefined)[]
 }>()
 const emit = defineEmits<{
   select: [id: string | null]
   hover: [id: string | null, x: number, y: number]
   camera: [camera: { tilt: number; away: number }]
   moved: [camera: Camera]
-  /** The map could not start. */
-  failed: []
+  /** The map could not start: its code did not load, or this browser cannot draw it. */
+  failed: [why: 'load' | 'draw']
+  /** The map runs, but some of its shapes did not load. */
+  missing: []
   /** The browser took the graphics context back. */
-  lost: []
+  lost: [at: Resume]
 }>()
 
 /** Precinct edges appear from this zoom, for the counties in view. */
@@ -47,14 +55,19 @@ const labelBox = useTemplateRef<HTMLDivElement>('labels')
 const controller = shallowRef<BlockMapController | null>(null)
 const reduced = useReducedMotion()
 const spoken = ref('')
+const keysId = useId()
 const loaded = new Map<string, OutlineUnit[]>()
 let cursor = -1
 
 onMounted(async () => {
   if (!box.value) return
+  const code = await import('@/map/controller').catch(() => null)
+  if (!code) {
+    emit('failed', 'load')
+    return
+  }
   try {
-    const { BlockMapController: Controller } = await import('@/map/controller')
-    const map = new Controller(
+    const map = new code.BlockMapController(
       box.value,
       {
         hover: (id, x, y) => { emit('hover', id, x, y) },
@@ -65,9 +78,12 @@ onMounted(async () => {
         },
         moved: (camera) => { emit('moved', camera) },
         draw: placeLabels,
-        error: (message) => { console.warn('Map:', message) },
+        error: (message, shapes) => {
+          console.warn('Map:', message)
+          if (shapes) emit('missing')
+        },
       },
-      { theme: props.theme, padding: props.padding, reduced: () => reduced.value },
+      { theme: props.theme, padding: props.padding, reduced: () => reduced.value, resume: props.resume ?? null, pageScrolls: props.pageScrolls },
     )
     controller.value = map
     if (props.pageScrolls) {
@@ -76,17 +92,19 @@ onMounted(async () => {
       box.value.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') map.map.scrollZoom.disable() })
     }
     map.map.on('moveend', () => { void loadDetail() })
-    map.map.getCanvas().addEventListener('webglcontextlost', () => { emit('lost') })
+    map.map.getCanvas().addEventListener('webglcontextlost', () => { emit('lost', map.where()) })
     if (import.meta.env.DEV || import.meta.env.VITE_EXPOSE_MAP) Object.assign(window, { atlas: map })
     map.setOutlines('whole', props.blocks.geography, outlinesFor(props.blocks.geography))
     map.setSelected(props.selected)
+    // The labeled container takes the keys; a second stop on the canvas would only confuse.
+    map.map.getCanvas().tabIndex = -1
     if (props.looks) void map.show(props.blocks, props.looks)
     map.setDistricts(props.districts)
     await map.setFlat(props.flat)
-    if (props.focus) map.fit(props.focus)
+    if (props.focus && !props.resume) map.fit(props.focus)
   } catch (error) {
     console.error('The map could not start', error)
-    emit('failed')
+    emit('failed', 'draw')
   }
 })
 onBeforeUnmount(() => { controller.value?.dispose() })
@@ -107,7 +125,10 @@ watch(() => [props.counties, props.districtUnits], () => {
   controller.value?.setOutlines('whole', props.blocks.geography, outlinesFor(props.blocks.geography))
 })
 watch(() => props.theme, (theme) => controller.value?.setTheme(theme))
-watch(() => props.flat, (flat) => controller.value?.setFlat(flat))
+watch(() => [props.flat, props.padding] as const, ([flat, padding], [before]) => {
+  controller.value?.setPadding(padding, flat === before)
+  if (flat !== before) void controller.value?.setFlat(flat)
+})
 watch(() => props.districts, (units) => controller.value?.setDistricts(units))
 watch(() => props.selected, (id) => {
   controller.value?.setSelected(id)
@@ -117,7 +138,6 @@ watch(() => props.focus, (now, before) => {
   if (now) controller.value?.fit(now)
   else if (before) controller.value?.reset()
 })
-watch(() => props.padding, (padding) => controller.value?.setPadding(padding))
 
 /** Edges for the precincts in view, plus the selected precinct's county. */
 async function loadDetail(): Promise<void> {
@@ -149,27 +169,59 @@ async function loadDetail(): Promise<void> {
   }))
 }
 
-/** Keep each name on top of its block, hiding names that would overlap. */
+/** Keep each name on top of its block, hiding names that would overlap or slide under the heading. */
 function placeLabels(): void {
   const map = controller.value
-  if (!map || !labelBox.value) return
-  const taken: [number, number, number][] = []
+  const frame = labelBox.value
+  if (!map || !frame) return
   const zoom = map.map.getZoom()
   const { geography } = props.blocks
-  Array.from(labelBox.value.children).forEach((node, i) => {
-    const label = props.labels[i]
-    if (!label || !(node instanceof HTMLElement)) return
+  const origin = frame.getBoundingClientRect()
+  const taken = (props.over ?? []).flatMap((element): Box[] => {
+    const box = element?.getBoundingClientRect()
+    return box?.width ? [{ left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top }] : []
+  })
+  const sight = sightline(map)
+  const units = outlinesFor(geography)
+  const height = (x: number, y: number): number => {
+    const id = unitAt(units, longitude(x), latitude(y))
+    return id ? map.ground.height(map.look(id)?.h ?? 0, geography) : 0
+  }
+  const boxes = props.labels.map((label, i): Box | null => {
     const under = beneath.value[i]
     const votes = under ? (map.look(under)?.h ?? 0) : 0
     const { x, y, visible } = map.ground.project(label.lon, label.lat, votes, geography)
     const width = label.name.length * 7.5 + 14
-    const left = Math.max(x, width / 2 + 4)
-    const clear = taken.every(([tx, ty, tw]) => Math.abs(tx - left) > (tw + width) / 2 || Math.abs(ty - y) > 22)
-    const show = visible && zoom >= label.from && clear
-    if (show) taken.push([left, y, width])
-    node.style.opacity = show ? '1' : '0'
-    node.style.transform = `translate(${left}px, ${y}px) translate(-50%, ${geography === 'district' ? '-50%' : '-160%'})`
+    if (!visible || zoom < label.from || (label.within && !holds(map, label.within, width))) return null
+    // City names stand on their towers. Numbers and county names lie on the ground, where a tower can hide them.
+    if (label.within && sight && behind([mercatorX(label.lon), mercatorY(label.lat)], map.ground.height(votes, geography), sight, height)) return null
+    const left = Math.max(x - width / 2, 4)
+    const top = geography === 'district' ? y - 11 : y - 35
+    return { left, top, right: left + width, bottom: top + 22 }
   })
+  const show = uncrowded(boxes, taken)
+  boxes.forEach((box, i) => {
+    const node = frame.children[i]
+    if (!(node instanceof HTMLElement)) return
+    node.style.opacity = show[i] ? '1' : '0'
+    if (box) node.style.transform = `translate(${(box.left + box.right) / 2}px, ${box.top}px) translateX(-50%)`
+  })
+}
+/** The line of sight over tall blocks, or null when nothing can hide anything. */
+function sightline(map: BlockMapController): Sight | null {
+  const { geography } = props.blocks
+  if (geography !== 'county') return null
+  const highest = map.ground.height(Math.max(0, ...props.counties.map(({ id }) => map.look(id)?.h ?? 0)), geography)
+  const pitch = (map.map.getPitch() * Math.PI) / 180
+  if (!highest || pitch < 0.05) return null
+  const bearing = (map.map.getBearing() * Math.PI) / 180
+  return { toward: [-Math.sin(bearing), Math.cos(bearing)], rise: 1 / Math.tan(pitch), highest }
+}
+/** Whether an area is large enough on screen that a name in it does not hide it. */
+function holds(map: BlockMapController, [w, s, e, n]: OutlineUnit['bbox'], width: number): boolean {
+  const [a, b] = [map.map.project([w, (s + n) / 2]), map.map.project([e, (s + n) / 2])]
+  const [c, d] = [map.map.project([(w + e) / 2, s]), map.map.project([(w + e) / 2, n])]
+  return Math.hypot(a.x - b.x, a.y - b.y) > width * 1.5 && Math.hypot(c.x - d.x, c.y - d.y) > 33
 }
 /** The block each label stands on. */
 const beneath = computed(() => {
@@ -239,9 +291,10 @@ defineExpose({
   <div class="map">
     <div
       ref="box" class="canvas" tabindex="0" role="application"
-      aria-label="Election results map. Use the data table button for a text version."
+      :aria-label="name" :aria-describedby="keysId"
       @keydown="onKey"
     />
+    <p :id="keysId" class="keys">Arrow keys move, + and − zoom, [ and ] step through places, Enter picks one.</p>
     <div ref="labels" class="labels" aria-hidden="true">
       <span v-for="label in labels" :key="label.name">{{ label.name }}</span>
     </div>
@@ -256,6 +309,12 @@ defineExpose({
 .canvas { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .canvas:focus-visible { outline-offset: -4px; }
 .canvas :deep(canvas:focus-visible) { outline: none; }
+/* Only for someone who got here with the keyboard. */
+.keys {
+  position: absolute; z-index: 1; left: 50%; bottom: 10px; translate: -50% 0; width: max-content; max-width: 90%; padding: 6px 12px;
+  border-radius: 4px; font-size: 0.875rem; background: var(--panel); opacity: 0; pointer-events: none;
+}
+.canvas:focus-visible + .keys { opacity: 1; }
 .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .labels span {
   position: absolute; left: 0; top: 0; opacity: 0; padding: 1px 7px; border-radius: 3px;

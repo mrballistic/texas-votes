@@ -8,11 +8,13 @@ import { partyInk } from '@/lib/colors'
 import { formatPercent, formatVotes } from '@/lib/format'
 import { PARTY_NAMES } from '@/lib/parties'
 import type { Trend, TrendPoint } from '@/lib/rows'
-import type { Theme } from '@/lib/types'
+import type { PartyCode, Theme } from '@/lib/types'
 
 const props = defineProps<{ trend: Trend; theme: Theme; current: string }>()
 const emit = defineEmits<{ select: [election: string] }>()
 const asTable = ref(false)
+/** Colors of the smaller parties can look alike, so each also has its own dash. */
+const DASH: Partial<Record<PartyCode, string>> = { LIB: '7 4', GRN: '1 5', IND: '8 4 1 4', WRI: '3 3', OTH: '3 3' }
 
 const root = useTemplateRef('root')
 const W = useWidth(root, 332)
@@ -53,7 +55,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
 <template>
   <div ref="root" class="charts">
     <p class="key">
-      <span v-for="{ party } in trend.lines" :key="party"><i :style="{ background: partyInk(party, theme) }" />{{ PARTY_NAMES[party] }}</span>
+      <span v-for="{ party } in trend.lines" :key="party"><svg width="24" height="4" aria-hidden="true"><line class="line" x1="1" x2="23" y1="2" y2="2" :stroke-dasharray="DASH[party]" :style="{ color: partyInk(party, theme) }" /></svg>{{ PARTY_NAMES[party] }}</span>
       <button type="button" class="toggle" :aria-pressed="asTable" @click="asTable = !asTable">
         {{ asTable ? 'View as chart' : 'View as table' }}
       </button>
@@ -78,7 +80,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
         </g>
         <line v-if="here" class="now" :x1="at(here.date)" :x2="at(here.date)" y1="4" :y2="SHARE_H + TOTAL_H - 6" />
         <g v-for="{ party, points } in trend.lines" :key="party" :style="{ color: partyInk(party, theme) }">
-          <path :d="path(points) ?? ''" class="line" />
+          <path :d="path(points) ?? ''" class="line" :stroke-dasharray="DASH[party]" />
           <template v-for="p in points" :key="p?.election">
             <circle v-if="p" :cx="at(p.date)" :cy="y(p.share)" :r="p.election === current ? 5 : 3" />
           </template>
@@ -97,7 +99,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
         <rect
           v-for="e in elections" :key="e.election" class="hit" role="button" tabindex="0" :aria-label="summary(e)"
           :x="at(e.date) - step / 2" y="0" :width="step" :height="SHARE_H + TOTAL_H - 4"
-          @click="emit('select', e.election)" @keydown.enter="emit('select', e.election)"
+          @click="emit('select', e.election)" @keydown.enter="emit('select', e.election)" @keydown.space.prevent="emit('select', e.election)"
         ><title>{{ summary(e) }}</title></rect>
       </svg>
     </template>
@@ -107,7 +109,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
 <style scoped>
 .key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 0.8125rem; margin-bottom: 6px; }
 .key span { display: inline-flex; align-items: center; gap: 6px; }
-.key i { width: 14px; height: 3px; border-radius: 2px; }
+.key svg { width: 24px; }
 .toggle { margin-left: auto; min-height: 32px; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
 @media (pointer: coarse) { .toggle { min-height: 44px; } }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -119,7 +121,7 @@ circle { fill: currentcolor; stroke: var(--panel); stroke-width: 1.5; transition
 .total { fill: var(--ink-soft); opacity: 0.55; }
 .total.on { fill: var(--go); opacity: 1; }
 .hit { fill: transparent; cursor: pointer; }
-.hit:hover { fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+@media (hover: hover) { .hit:hover { fill: color-mix(in srgb, var(--ink) 9%, transparent); } }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }
 th:first-child { text-align: left; }

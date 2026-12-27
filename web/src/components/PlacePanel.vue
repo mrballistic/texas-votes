@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { mdiClose, mdiMagnifyPlusOutline } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { mdiClose, mdiMagnify, mdiMagnifyPlusOutline } from '@mdi/js'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useAsync } from '@/composables/useAsync'
 import { data } from '@/lib/data'
 import { formatDate, formatPercent, formatVotes } from '@/lib/format'
 import { trend } from '@/lib/rows'
 import type { ContestResult, IndexOffice, Theme } from '@/lib/types'
 import { useView } from '@/stores/view'
+import FindPlace from './FindPlace.vue'
 import ResultBars from './ResultBars.vue'
 import TrendCharts from './TrendCharts.vue'
 
@@ -25,9 +26,21 @@ watch(() => view.contest.id, (id) => {
   if (match) office.value = match[0]
 }, { immediate: true })
 
+const heading = useTemplateRef('heading')
+defineExpose({ focus: () => heading.value?.focus({ preventScroll: true }) })
+
 const unit = computed(() =>
   props.result.geography === view.geography ? view.unit : null)
-const title = computed(() => (unit.value ? props.placeName(unit.value) : /-\d+$/.test(props.result.contest_id) ? 'Whole district' : 'Statewide'))
+const district = computed(() => /^us-house-(\d+)/.exec(props.result.contest_id)?.[1])
+const title = computed(() => (unit.value ? props.placeName(unit.value) : district.value ? `District ${district.value}` : 'Statewide'))
+/** The search shows when nothing is picked, or when asked for. */
+const finding = ref(false)
+watch(() => view.unit, () => { finding.value = false })
+const hint = computed(() => {
+  if (view.geography === 'county') return 'Find your county, or pick it on the map, to see how it has voted since 1992.'
+  if (district.value) return 'Pick a precinct on the map to see how it voted.'
+  return view.within ? `Pick a precinct in ${props.placeName(view.within)} to see how it voted.` : 'Zoom in to a city, then pick a precinct to see how it voted.'
+})
 const total = computed(() => {
   const votes = unit.value ? props.result.votes[props.result.units.indexOf(unit.value)] : props.result.statewide
   return votes?.reduce((sum, v) => sum + v, 0) ?? 0
@@ -61,22 +74,28 @@ function showElection(id: string): void {
 <template>
   <section class="panel" :aria-label="`Results: ${title}`">
     <header>
-      <h2>{{ title }}</h2>
+      <h2 ref="heading" tabindex="-1">{{ title }}</h2>
       <div v-if="unit" class="tools">
+        <button type="button" aria-label="Find another place" title="Find another place" :aria-expanded="finding" @click="finding = !finding"><v-icon :icon="mdiMagnify" /></button>
         <button type="button" aria-label="Zoom to this place" title="Zoom to this place" @click="emit('zoom')"><v-icon :icon="mdiMagnifyPlusOutline" /></button>
         <button type="button" aria-label="Clear selection" title="Clear selection" @click="emit('close')"><v-icon :icon="mdiClose" /></button>
       </div>
     </header>
+    <template v-if="!unit || finding">
+      <p v-if="!unit" class="soft hint">{{ hint }}</p>
+      <FindPlace :autofocus="finding" @found="view.findCounty" />
+    </template>
     <p class="total">{{ formatVotes(total) }} votes cast</p>
+    <p v-if="unit && district && view.geography === 'county'" class="note">Only District {{ district }}’s votes in this county are counted here.</p>
     <p v-if="leftOut" class="note">Precinct figures leave out some minor-party votes: {{ formatPercent(leftOut) }} of this contest statewide.</p>
     <p v-if="unverified" class="note">Not yet checked against an official statewide total.</p>
     <ResultBars :result="result" :unit="unit" :theme="theme" />
 
     <template v-if="unit">
       <h3>Over time</h3>
-      <div class="tabs" role="tablist" aria-label="Office">
+      <div class="tabs" role="group" aria-label="Office">
         <button
-          v-for="[id, name] in OFFICES" :key="id" type="button" role="tab" :aria-selected="office === id"
+          v-for="[id, name] in OFFICES" :key="id" type="button" :aria-pressed="office === id"
           @click="office = id"
         >{{ name }}</button>
       </div>
@@ -92,7 +111,6 @@ function showElection(id: string): void {
         Each point is the precinct that contained this precinct’s center at that election. Precinct lines change between elections.
       </p>
     </template>
-    <p v-else class="soft hint">Pick a {{ view.geography }} on the map to see how it voted over time.</p>
 
     <footer class="small soft">
       <p v-if="view.geography === 'precinct'">Votes from each election are shown on later precinct lines, so older figures are estimates.</p>
@@ -108,20 +126,22 @@ function showElection(id: string): void {
 <style scoped>
 .panel { background: var(--panel); padding: 22px 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 header { display: flex; align-items: start; gap: 8px; }
+h2:focus { outline: none; }
 h2 { flex: 1; font-size: 1.75rem; font-weight: 750; }
 h3 { font-size: 1.125rem; margin: 28px 0 8px; }
 .tools { display: flex; margin: -7px -10px 0 0; }
 .tools button { width: 44px; height: 44px; border-radius: var(--radius); }
-.tools button:hover { background: var(--panel-raised); }
-.total { margin: 4px 0 18px; }
+@media (hover: hover) { .tools button:hover { background: var(--panel-raised); } }
+.total { margin: 4px 0 14px; }
 .note { margin: -8px 0 16px; padding: 8px 10px; font-size: 0.875rem; background: var(--panel-raised); border-radius: 4px; }
 .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
 .tabs button { min-height: 36px; padding: 0 10px; white-space: nowrap; border-radius: 4px; font-weight: 600; font-size: 0.875rem; background: var(--panel-raised); }
-.tabs button[aria-selected='true'] { background: var(--go); color: var(--go-ink); }
+.tabs button[aria-pressed='true'] { background: var(--go); color: var(--go-ink); }
 .history { min-height: 290px; }
 .history[aria-busy='true'] { opacity: 0.5; }
 .retry { color: var(--link); text-decoration: underline; }
-.hint { margin-top: 24px; }
+.hint { margin: 6px 0 12px; font-size: 0.9375rem; }
+@media (max-width: 79.9375em) and (min-width: 60em) { .panel { padding: 16px 20px; } h2 { font-size: 1.375rem; } h3 { margin-top: 14px; } }
 @media (pointer: coarse) { .tabs button { min-height: 44px; } }
 footer { margin-top: 24px; display: grid; gap: 6px; }
 </style>

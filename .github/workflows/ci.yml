@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
+    branches: ['**']
   pull_request:
+  # deploy.yml runs these same checks on a version tag.
+  workflow_call:
 
 permissions:
   contents: read

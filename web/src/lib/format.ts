@@ -11,6 +11,9 @@ export const formatVotes = (count: number): string => votes.format(count)
 export const formatPercent = (share: number): string =>
   percent.format(Number.isFinite(share) ? share : 0)
 
+/** A difference between two shares, in percentage points. */
+export const formatPoints = (share: number): string => `${(Math.abs(share) * 100).toFixed(1)} points`
+
 /** A difference or signed score, with a plus or a true minus. */
 export function formatSigned(share: number): string {
   const text = formatPercent(Math.abs(share))
