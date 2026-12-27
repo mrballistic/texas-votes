@@ -457,8 +457,12 @@ test('one finger scrolls past the district maps', async ({ page, browserName }) 
   await tablet.waitForTimeout(1500)
   const box = await tablet.locator('.plan canvas').boundingBox()
   const cdp = await context.newCDPSession(tablet)
-  await cdp.send('Input.synthesizeScrollGesture', { x: (box?.x ?? 0) + 400, y: (box?.y ?? 0) + 350, yDistance: -250, gestureSourceType: 'touch' })
-  expect(await tablet.evaluate(() => scrollY)).toBeGreaterThan(100)
+  // Raw touches, because Chromium's ready-made scroll gesture never moves its finger on Linux.
+  const [x, y] = [(box?.x ?? 0) + 400, (box?.y ?? 0) + 350]
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 20 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(() => tablet.evaluate(() => scrollY)).toBeGreaterThan(100)
   await context.close()
 })
 
