@@ -373,6 +373,21 @@ test('focus returns to where it was after a dialog, and to the results after a c
   await expect(about).toBeFocused()
 })
 
+test('blocks left behind are not drawn, or they would flicker through nearly flat ones', async ({ page }) => {
+  const opacity = () => page.evaluate(() => {
+    const { map } = (window as unknown as { atlas: { map: import('maplibre-gl').Map } }).atlas
+    return Object.fromEntries(map.getStyle().layers.filter((l) => l.type === 'fill-extrusion')
+      .map(({ id }) => [id.startsWith('vtd') ? 'precinct' : id, map.getPaintProperty(id, 'fill-extrusion-opacity')]))
+  })
+  await page.goto('/?e=2020-11-03_general&c=president&g=precinct')
+  await page.waitForFunction(() => 'atlas' in window)
+  await expect.poll(opacity).toEqual({ precinct: 1 })
+  await page.getByRole('button', { name: 'Counties' }).click()
+  await expect.poll(opacity).toEqual({ precinct: 0, counties: 1 })
+  await page.getByRole('button', { name: 'Precincts' }).click()
+  await expect.poll(opacity).toEqual({ precinct: 1, counties: 0 })
+})
+
 test('candidate names in a primary legend sit on a surface, as they can run over the map', async ({ page }) => {
   await page.goto('/?e=2020-03-03_primary-dem&c=president')
   await expect(page.locator('.legend')).toContainText('lead')

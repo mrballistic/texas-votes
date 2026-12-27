@@ -20,6 +20,8 @@ interface Options {
   /** The block has sunk and has no look of its own any more. */
   release?: (id: string) => void
   onFrame?: () => void
+  /** Every block has sunk. */
+  onSunk?: () => void
   duration?: number
   reduced?: () => boolean
   now?: () => number
@@ -45,6 +47,7 @@ export function createMorph({
   apply,
   release,
   onFrame,
+  onSunk,
   duration = 900,
   reduced = () => false,
   now = () => performance.now(),
@@ -74,6 +77,7 @@ export function createMorph({
     }
     onFrame?.()
     if (t < 1) cancel = schedule(frame)
+    else if (!blocks.size) onSunk?.()
   }
 
   return {

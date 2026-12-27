@@ -9,6 +9,7 @@ function setup(reduced = false) {
   const shown = new Map<string, Look>()
   const onFrame = vi.fn()
   const released: string[] = []
+  const onSunk = vi.fn()
   const morph = createMorph({
     duration: 1000,
     reduced: () => reduced,
@@ -20,6 +21,7 @@ function setup(reduced = false) {
     apply: (id, l) => shown.set(id, { ...l }),
     release: (id) => { released.push(id) },
     onFrame,
+    onSunk,
   })
   const advance = (ms: number) => {
     time += ms
@@ -27,7 +29,7 @@ function setup(reduced = false) {
     frame = null
     run?.()
   }
-  return { morph, shown, released, advance, onFrame, idle: () => frame === null }
+  return { morph, shown, released, advance, onFrame, onSunk, idle: () => frame === null }
 }
 
 describe('morph', () => {
@@ -70,6 +72,19 @@ describe('morph', () => {
     advance(1000)
     expect(shown.get('a')?.h).toBe(0)
     expect(morph.current('a')).toBeUndefined()
+  })
+  it('says when every block has sunk, unless they rise again first', () => {
+    const { morph, advance, onSunk } = setup()
+    morph.to(new Map([['a', look(100)]]))
+    advance(1000)
+    morph.to(new Map())
+    advance(500)
+    morph.to(new Map([['a', look(50)]]))
+    advance(1000)
+    expect(onSunk).not.toHaveBeenCalled()
+    morph.to(new Map())
+    advance(1000)
+    expect(onSunk).toHaveBeenCalledOnce()
   })
   it('fades a block that has no votes to the empty color, then lets it go', () => {
     const { morph, shown, advance, released } = setup()

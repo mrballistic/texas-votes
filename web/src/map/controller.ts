@@ -171,6 +171,7 @@ export class BlockMapController {
     await this.ready
     this.active = blocks
     if (!this.map.getSource(blocks.id)) this.addBlocks(blocks)
+    this.map.setPaintProperty(blocks.id, 'fill-extrusion-opacity', 1)
     const empty = toLook(NO_DATA[this.options.theme], 0)
     for (const [id, morph] of this.morphs) {
       if (id === blocks.id) morph.to(looks, empty)
@@ -324,6 +325,7 @@ export class BlockMapController {
           'fill-extrusion-height': heightExpression(geography),
           'fill-extrusion-vertical-gradient': true,
           'fill-extrusion-opacity': 1,
+          'fill-extrusion-opacity-transition': { duration: 0, delay: 0 },
         },
         metadata: { geography },
       },
@@ -338,6 +340,8 @@ export class BlockMapController {
         },
         release: (unit) => { this.map.removeFeatureState({ source: id, sourceLayer: id, id: unit }) },
         onFrame: () => { this.ground.refresh() },
+        // Left lying there, its gray would flicker through any block with next to no votes. Its tiles stay loaded.
+        onSunk: () => { if (this.active?.id !== id) this.map.setPaintProperty(id, 'fill-extrusion-opacity', 0) },
       }),
     )
   }
