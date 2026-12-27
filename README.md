@@ -85,7 +85,7 @@ environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOS
 
 ## Last full build
 
-Built 2026-12-26: 49 elections in 5,020 files, about 275 MB. Of 74 candidate totals
+Built 2026-12-26: 50 elections in 5,119 files, about 270 MB. Of 74 candidate totals
 checked against official results, 68 are within 0.1%, and the median difference is
 0.020%. The differences over 0.5% are all write-in candidates.
 
@@ -102,6 +102,7 @@ Built with Python 3.14, tippecanoe 2.79.0 and:
 | pyarrow | 27.0.0 |
 | pydantic | 2.14.4 |
 | pyogrio | 0.13.0 |
+| pypdf | 7.4.2 |
 | pytest | 9.2.0 |
 | ruff | 0.17.8 |
 | shapely | 2.2.0 |

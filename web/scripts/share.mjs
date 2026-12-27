@@ -7,9 +7,10 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 
 async function card(file, path, words) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'dark' })
+  await page.addInitScript(() => localStorage.setItem('rc-analytics-consent', 'denied')) // no cookie notice
   await page.goto(base + path)
   await page.addStyleTag({ content: `
-    header.bar, .title, .place, .strip, .corner, .key, .ask, .under, .facts, figcaption { display: none !important; }
+    header.bar, footer, .title, .place, .strip, .corner, .key, .ask, .under, .facts, figcaption { display: none !important; }
     .explore { grid-template-rows: minmax(0, 1fr) !important; }
     .stage { grid-area: 1 / 1 / 2 / 3 !important; }
     
