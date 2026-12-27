@@ -11,6 +11,7 @@ from pypdf import PdfReader
 from txvotes.errors import StageError
 from txvotes.fetch import NOT_NEEDED_BY_COUNTY, CanvassFile
 from txvotes.lookups import Office, map_party, parse_office
+from txvotes.models import PartyCode
 from txvotes.normalize.sos import SosRace, state_race
 from txvotes.normalize.tlc import UnmappedParty
 
@@ -22,12 +23,13 @@ _DAY = re.compile(r"^\s+([A-Z][a-z]+ \d\d, \d{4})\s*$")
 _PRINTED = re.compile(r"^\d[\d/-]+ .*Page \d+ of \d+")
 _OFFICE = re.compile(r"^(\S.*?)\s{2,}[\d,]+\s+[\d.]+ %$")  # registered voters, turnout
 _CANDIDATE = re.compile(r"^(\S.*?)\s{2,}([A-Z]+)\s+([\d,]+)\s+[\d.]+ %$")
-_TOTAL = re.compile(r"^\s+Total\s+([\d,]+)$")
-_COUNTY = re.compile(r"^\s+([A-Z][A-Z .'-]*?)\s{2,}([\d,]+(?:\s+[\d,]+)*)$")
+_TOTAL = re.compile(r"^\s+Total(?: Votes)?\s+([\d,]+)$")
+_COUNTY = re.compile(r"^\s*([A-Z][A-Z .'-]*?)\s{2,}([\d,]+(?:\s+[\d,]+)*)$")
 
 _NUMERAL = re.compile(r"\b(Ii|Iii|Iv)\b")
 _MC = re.compile(r"\bMc([a-zà-ÿ])")
 _SPELLINGS = {"Dibianca": "DiBianca"}
+_CUT_OFF = {"COLLINGSWOR": "COLLINGSWORTH", "THROCKMORT": "THROCKMORTON"}
 
 
 @dataclass
@@ -38,7 +40,12 @@ class _Race:
 
 
 def read_canvass(pdf: Path, canvass: CanvassFile, unmapped: list[UnmappedParty]) -> list[SosRace]:
-    pages = (page.extract_text(extraction_mode="layout") for page in PdfReader(pdf).pages)
+    files = [pdf.with_name(file) for file in canvass.files] if canvass.statewide else [pdf]
+    pages = (
+        page.extract_text(extraction_mode="layout")
+        for file in files
+        for page in PdfReader(file).pages
+    )
     return parse_canvass(pages, canvass, unmapped)
 
 
@@ -56,10 +63,19 @@ def parse_canvass(
             body = _body(lines, canvass)
             (names if report == _TOTALS else tables).extend(body)
 
-    races = _in_scope(((r.label, r) for r in _statewide(names)), source)
     counties = _in_scope(_by_county(tables), source)
+    if canvass.candidates:
+        return [
+            _named_race(contest, candidates, counties, canvass)
+            for contest, candidates in canvass.candidates.items()
+        ]
+    races = _in_scope(((r.label, r) for r in _statewide(names, canvass)), source)
+    if unknown := set(canvass.skip) - races.keys():
+        raise StageError(4, f"{source}: no race to skip for {', '.join(sorted(unknown))}")
     found = []
     for contest, (office, race) in races.items():
+        if contest in canvass.skip:
+            continue
         where = f"{contest} in {canvass.date[:4]}"
         if contest not in counties:
             raise StageError(4, f"{source}: no votes by county for {where}")
@@ -82,6 +98,28 @@ def parse_canvass(
     return found
 
 
+def _named_race(
+    contest: str,
+    candidates: list[tuple[str, PartyCode]],
+    counties: dict[str, tuple[Office, dict[str, list[int]]]],
+    canvass: CanvassFile,
+) -> SosRace:
+    """A race from the county report alone, whose own total row is the check."""
+    source = canvass.source_id
+    where = f"{source}: {contest} in {canvass.date[:4]}"
+    if contest not in counties:
+        raise StageError(4, f"{where} is not in the report")
+    office, rows = counties[contest]
+    for county, row in rows.items():
+        if len(row) != len(candidates) + 1 or sum(row[:-1]) != row[-1]:
+            raise StageError(4, f"{where}: {county} does not add up: {row}")
+    if _ALL not in rows:
+        raise StageError(4, f"{where} has no total")
+    votes = {county: row[:-1] for county, row in rows.items() if county != _ALL}
+    named = [(name, str(party)) for name, party in candidates]
+    return state_race(source, canvass, office, named, votes, rows[_ALL][:-1])
+
+
 def display_name(printed: str) -> str:
     """A candidate's name as it is usually written; the canvass prints capitals."""
     name = " ".join(printed.removesuffix("(I)").split()).title()
@@ -100,7 +138,7 @@ def _body(lines: list[str], canvass: CanvassFile) -> list[str]:
     raise StageError(4, f"{canvass.source_id}: a page has no date")
 
 
-def _statewide(lines: list[str]) -> list[_Race]:
+def _statewide(lines: list[str], canvass: CanvassFile) -> list[_Race]:
     races: list[_Race] = []
     for line in lines:
         if line.startswith("OFFICE NAME"):
@@ -118,8 +156,15 @@ def _statewide(lines: list[str]) -> list[_Race]:
                 race.candidates[-1] = (_join(name, line), party, votes)
             else:
                 race.label = _join(race.label, line)
+    printed = {" ".join(name.split()) for race in races for name, _, _ in race.candidates}
+    if unused := canvass.names.keys() - printed:
+        listed = ", ".join(sorted(unused))
+        raise StageError(4, f"{canvass.source_id}: no candidate is printed as {listed}")
     for race in races:
-        race.candidates = [(display_name(name), party, n) for name, party, n in race.candidates]
+        race.candidates = [
+            (canvass.names.get(" ".join(name.split())) or display_name(name), party, n)
+            for name, party, n in race.candidates
+        ]
     return races
 
 
@@ -127,7 +172,8 @@ def _by_county(lines: list[str]) -> list[tuple[str, dict[str, list[int]]]]:
     tables: list[tuple[str, dict[str, list[int]]]] = []
     title = False
     for line in lines:
-        if not line[0].isspace():
+        match = _COUNTY.match(line)
+        if not match and not line[0].isspace():
             if title:
                 label, rows = tables.pop()
                 tables.append((_join(label, line), rows))
@@ -136,11 +182,12 @@ def _by_county(lines: list[str]) -> list[tuple[str, dict[str, list[int]]]]:
             title = True
             continue
         title = False
-        if match := _COUNTY.match(line):
+        if match:
             label, rows = tables[-1]
-            if match[1] in rows:
-                raise StageError(4, f"{label}: {match[1]} is listed twice")
-            rows[match[1]] = [_number(n) for n in match[2].split()]
+            county = _CUT_OFF.get(match[1], match[1])
+            if county in rows:
+                raise StageError(4, f"{label}: {county} is listed twice")
+            rows[county] = [_number(n) for n in match[2].split()]
     return tables
 
 

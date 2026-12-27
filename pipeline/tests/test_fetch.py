@@ -177,5 +177,32 @@ def test_shipped_config_is_valid() -> None:
         "2026-11-03_general",
         "2026-03-03_primary-rep",
         "2026-03-03_primary-dem",
+        "2026-05-26_runoff-rep",
+        "2026-05-26_runoff-dem",
+        "2022-11-08_general",
+        "2024-11-05_general",
     ]
     assert len(files) == len(set(files))
+
+
+def test_a_file_downloaded_by_hand_is_recorded_and_never_requested(tmp_path: Path) -> None:
+    canvass = CanvassFile(
+        source_id="S14", url="https://x.test/reports", file="c.pdf", by_hand=True,
+        statewide="t.pdf", date="2022-11-08", type="general",
+    )  # fmt: skip
+    config = FetchConfig(canvasses=[canvass])
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(request.url)
+
+    client = httpx.Client(transport=httpx.MockTransport(refuse))
+    paths = Paths.under(tmp_path)
+    folder = paths.raw / "S14"
+    folder.mkdir(parents=True)
+    (folder / "c.pdf").write_bytes(b"%PDF-1.7")
+    with pytest.raises(StageError, match=r"https://x.test/reports.*S14/t.pdf"):
+        fetch_all(paths, client, config=config)
+    (folder / "t.pdf").write_bytes(b"%PDF-1.7")
+    fetch_all(paths, client, config=config)
+    manifest = json.loads((paths.raw / "_manifest.json").read_text())
+    assert set(manifest) == {"S14/c.pdf", "S14/t.pdf"}

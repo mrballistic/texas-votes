@@ -23,7 +23,7 @@ DISTRICTS: dict[Chamber, dict[int, int]] = {  # seats by first year of each appo
     "tx-house": {1992: 150},
 }
 # The state's own county returns, which are complete by definition.
-STATE_SOURCES = {"S7", "S11", "S12"}
+STATE_SOURCES = {"S7", "S11", "S12", "S13", "S14"}
 _SEAT_NAMES = {
     "chief": "Chief Justice",
     "presiding": "Presiding Judge",

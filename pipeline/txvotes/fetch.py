@@ -19,7 +19,7 @@ from pydantic import BaseModel, BeforeValidator
 from txvotes.elections import Election
 from txvotes.errors import StageError
 from txvotes.lookups import load_yaml, parse_office
-from txvotes.models import ElectionType
+from txvotes.models import ElectionType, PartyCode
 from txvotes.paths import Paths
 
 RETRY_WAITS = (2, 8, 32)
@@ -69,6 +69,15 @@ class CanvassFile(UrlFile, ElectionDay):
     """The state's canvass of one election, as a PDF."""
 
     names: dict[str, str] = {}  # printed names that need more than a change of case
+    statewide: str | None = None  # the statewide totals, when they are a separate PDF
+    # Races to read, by contest, from a report whose statewide totals we do not have.
+    candidates: dict[str, list[tuple[str, PartyCode]]] = {}
+    skip: list[str] = []  # races the report misprints
+    by_hand: bool = False  # `url` is a page that only a person can download from
+
+    @property
+    def files(self) -> list[str]:
+        return [self.file, *([self.statewide] if self.statewide else [])]
 
 
 class FetchConfig(BaseModel):
@@ -120,7 +129,7 @@ def fetch_all(
     try:
         fetcher.save_all(
             (f.source_id, f.file, _direct(f.url), _VALID.get(Path(f.file).suffix, is_place_table))
-            for f in [*config.urls, *config.canvasses]
+            for f in [*config.urls, *(c for c in config.canvasses if not c.by_hand)]
             if only in (None, f.source_id)
         )
         fetcher.save_all(
@@ -128,6 +137,10 @@ def fetch_all(
             for f in config.ckan
             if only in (None, f.source_id)
         )
+        for canvass in config.canvasses:
+            if canvass.by_hand and only in (None, canvass.source_id):
+                for file in canvass.files:
+                    fetcher.expect(canvass.source_id, file, canvass.url)
         if only in (None, "S7"):
             _fetch_sos(fetcher, config)
     finally:
@@ -194,6 +207,18 @@ class _Fetcher:
 
         return resolve
 
+    def expect(self, source_id: str, file: str, url: str) -> None:
+        """Record a file someone downloaded by hand, or say where to get it."""
+        target = self.raw / source_id / file
+        if not target.exists():
+            raise StageError(
+                2, f"{source_id}: download this report from {url} in a browser, as {target}"
+            )
+        content = target.read_bytes()
+        if not is_pdf(content):
+            raise StageError(2, f"{source_id}: {target} is not a PDF")
+        self._record(f"{source_id}/{file}", url, content)
+
     def _save(
         self, source_id: str, file: str, url: Callable[[], str], valid: Callable[[bytes], bool]
     ) -> None:
@@ -207,11 +232,17 @@ class _Fetcher:
         partial = target.with_name(target.name + ".part")
         partial.write_bytes(content)
         partial.replace(target)
+        self._record(key, resolved, content)
+
+    def _record(self, key: str, url: str, content: bytes) -> None:
+        digest = _sha256(content)
+        if self._manifest.get(key, {}).get("sha256") == digest:
+            return
         entry = {
-            "url": resolved,
+            "url": url,
             "retrieved": datetime.now(UTC).isoformat(timespec="seconds"),
             "bytes": len(content),
-            "sha256": _sha256(content),
+            "sha256": digest,
         }
         with self._lock:
             self._manifest[key] = entry

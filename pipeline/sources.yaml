@@ -75,6 +75,60 @@ canvasses:
       'MARVALET TE HUNTER': 'Marvalette Hunter'
       'ANGELA "TIAANGIE" VILLESCAZ': 'Angela "TiaAngie" Villescaz'
       'JON ROSENTHA L': 'Jon Rosenthal'
+  # The state's results sites let only a person download, so these reports are saved by hand.
+  - source_id: S13
+    url: https://goelect.txelections.civixapps.com/ivis-enr-ui/races
+    by_hand: true
+    file: runoff_2026_rep.pdf
+    date: 2026-05-26
+    type: runoff
+    primary_party: REP
+    names:
+      'ALEXANDE R HALE': 'Alexander Hale'
+      'SHELLY DEZEVALLO S': 'Shelly deZevallos'
+      'MAYES MIDDLETO N': 'Mayes Middleton'
+      'GE''NELL GARY': 'Ge''Nell Gary'
+  - source_id: S13
+    url: https://goelect.txelections.civixapps.com/ivis-enr-ui/races
+    by_hand: true
+    file: runoff_2026_dem.pdf
+    date: 2026-05-26
+    type: runoff
+    primary_party: DEM
+    names:
+      'DAX ALEXANDE R': 'Dax Alexander'
+      'TJ WARE': 'TJ Ware'
+  - source_id: S14
+    url: https://results.texas-election.com
+    by_hand: true
+    file: counties_2022g.pdf
+    statewide: statewide_2022g.pdf
+    date: 2022-11-08
+    type: general
+    # Its Harris County figure for one candidate is 10,000 too high: it implies some 11,000 more
+    # votes than any similar race there, and the precincts add up without them.
+    skip: [supreme-court-3]
+    names:
+      'V. ALONZO ECHEVARRIA-': 'V. Alonzo Echevarria-Garza'
+      'JRMAR (JJ) JEFFERSON': 'JrMar (JJ) Jefferson'
+      'BETH VANDUYNE (I)': 'Beth Van Duyne'
+      'JOSEPH LEBLANC': 'Joseph LeBlanc'
+      'MARK V GOLOBY': 'Mark V. Goloby'
+      'FRANK LOPEZ JR': 'Frank Lopez Jr.'
+      'ALFRED MOLISON, JR': 'Alfred Molison Jr.'
+  # Only the races the precinct returns leave out. Nobody ran against these winners.
+  - source_id: S14
+    url: https://results.texas-election.com
+    by_hand: true
+    file: counties_2024g.pdf
+    date: 2024-11-05
+    type: general
+    candidates:
+      us-house-1: [[Nathaniel Moran, REP]]
+      us-house-9: [[Al Green, DEM]]
+      us-house-11: [[August Pfluger, REP]]
+      us-house-13: [[Ronny Jackson, REP]]
+      us-house-20: [[Joaquin Castro, DEM]]
 
 urls:
   - {source_id: S9, url: https://cdmaps.polisci.ucla.edu/shp/districts103.zip, file: districts103.zip}

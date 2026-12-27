@@ -19,14 +19,13 @@
     - {name: Kerry Douglas McKennon, party: LIB, votes: 209722}
     - {name: David B. Collins, party: GRN, votes: 81893}
 - election_id: 2022-11-08_general
-  contest_id: governor
-  source: Texas Senate Journal, January 12, 2023, report of the committee to canvass the votes
-  url: https://journals.senate.texas.gov/SJRNL/88R/PDF/88RSJ01-12-F.PDF
+  contest_id: supreme-court-3
+  source: Texas Secretary of State canvass, which misprints the total
+  url: https://results.texas-election.com
   candidates:
-    - {name: Greg Abbott, party: REP, votes: 4437099}
-    - {name: Beto O’Rourke, party: DEM, votes: 3553656}
-    - {name: Mark Tippetts, party: LIB, votes: 81932}
-    - {name: Delilah Barrios, party: GRN, votes: 28584}
+    - {name: Debra Lehrmann, party: REP, votes: null}
+    - {name: Erin A. Nowell, party: DEM, votes: null}
+    - {name: Thomas Edward Oxford, party: LIB, votes: null}
 - election_id: 2024-11-05_general
   contest_id: president
   source: Federal Election Commission, Official 2024 Presidential General Election Results

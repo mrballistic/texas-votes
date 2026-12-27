@@ -246,3 +246,74 @@ def test_the_pdf_itself_is_read(tmp_path: Path) -> None:
     write_pdf(pdf, ["COVER", totals(GOVERNOR), counties(GOVERNOR_1), counties(GOVERNOR_2)])
     [race] = read_canvass(pdf, CANVASS, [])
     assert race.statewide["Gina Hinojosa", "DEM"] == 900
+
+
+def canvass(**changes: object) -> CanvassFile:
+    return CanvassFile.model_validate({**CANVASS.model_dump(), **changes})
+
+
+# The state's 2022 and 2024 reports start some rows at the margin and cut off long county names.
+OLDER_TOTALS = GOVERNOR.replace(" Total ", " Total Votes ").replace("GARZA\n", "")
+OLDER_1 = f"""\
+GOVERNOR
+
+{GOVERNOR_HEAD}
+COLLINGSWOR             1,000     400       60         1,460
+"""
+OLDER_2 = f"""\
+{GOVERNOR_HEAD}
+THROCKMORT                200     500       40           740
+
+TOTAL VOTES             1,200     900      100         2,200
+"""
+
+
+def test_older_reports_start_rows_at_the_margin_and_cut_off_names() -> None:
+    names = {"V. ALONZO ECHAVARRIA-": "V. Alonzo Echavarria-Garza"}
+    pages = totals(OLDER_TOTALS), counties(OLDER_1), counties(OLDER_2)
+    [race] = parse_canvass(pages, canvass(names=names), [])
+    assert race.statewide[("V. Alonzo Echavarria-Garza", "LIB")] == 100
+    assert set(race.rows["county_id"]) == {"48087", "48447"}
+
+
+def test_a_correction_must_match_a_printed_name() -> None:
+    pages = totals(GOVERNOR), counties(GOVERNOR_1), counties(GOVERNOR_2)
+    with pytest.raises(StageError, match="NOBODY"):
+        parse_canvass(pages, canvass(names={"NOBODY": "Nobody"}), [])
+
+
+UNOPPOSED = """\
+U. S. REPRESENTATIVE DISTRICT 9
+
+                       AL GREEN (I)
+      County              [DEM]        Total Votes
+     BRAZORIA              30,075           30,075
+      HARRIS              108,473          108,473
+ TOTAL VOTES              138,548          138,548
+"""
+
+
+def test_races_can_be_named_when_there_is_no_statewide_report() -> None:
+    named = canvass(candidates={"us-house-9": [("Al Green", "DEM")]})
+    [race] = parse_canvass([counties(UNOPPOSED), counties(GOVERNOR_1)], named, [])
+    assert race.statewide == {("Al Green", "DEM"): 138548}
+    assert list(race.rows["votes"]) == [30075, 108473]
+
+
+def test_a_named_race_must_be_in_the_report_and_add_up() -> None:
+    with pytest.raises(StageError, match="us-house-11"):
+        parse_canvass(
+            [counties(UNOPPOSED)], canvass(candidates={"us-house-11": [("A", "REP")]}), []
+        )
+    named = canvass(candidates={"us-house-9": [("Al Green", "DEM")]})
+    with pytest.raises(StageError, match="add up"):
+        parse_canvass([counties(UNOPPOSED.replace("30,075 ", "30,076 ", 1))], named, [])
+    with pytest.raises(StageError, match="us-house-9"):
+        parse_canvass([counties(UNOPPOSED.replace("30,075", "30,076"))], named, [])
+
+
+def test_a_race_the_report_misprints_can_be_skipped() -> None:
+    pages = totals(GOVERNOR), counties(GOVERNOR_1), counties(GOVERNOR_2)
+    assert parse_canvass(pages, canvass(skip=["governor"]), []) == []
+    with pytest.raises(StageError, match="us-senate"):
+        parse_canvass(pages, canvass(skip=["us-senate"]), [])
