@@ -35,6 +35,7 @@ const district = computed(() => /^us-house-(\d+)/.exec(props.result.contest_id)?
 const title = computed(() => (unit.value ? props.placeName(unit.value) : district.value ? `District ${district.value}` : 'Statewide'))
 /** The search shows when nothing is picked, or when asked for. */
 const finding = ref(false)
+const asTable = ref(false)
 watch(() => view.unit, () => { finding.value = false })
 const hint = computed(() => {
   if (view.geography === 'county') return 'Find your county, or pick it on the map, to see how it has voted since 1992.'
@@ -92,7 +93,10 @@ function showElection(id: string): void {
     <ResultBars :result="result" :unit="unit" :theme="theme" />
 
     <template v-if="unit">
-      <h3>Over time</h3>
+      <div class="over">
+        <h3>Over time</h3>
+        <button v-if="history" type="button" class="toggle" :aria-pressed="asTable" @click="asTable = !asTable">{{ asTable ? 'View as chart' : 'View as table' }}</button>
+      </div>
       <div class="tabs" role="group" aria-label="Office">
         <button
           v-for="[id, name] in OFFICES" :key="id" type="button" :aria-pressed="office === id"
@@ -104,7 +108,7 @@ function showElection(id: string): void {
         <p v-else-if="series.failed.value" class="soft">
           This chart failed to load. <button type="button" class="retry" @click="series.retry">Retry</button>
         </p>
-        <TrendCharts v-else-if="history" :trend="history" :theme="theme" :current="view.election.id" @select="showElection" />
+        <TrendCharts v-else-if="history" :trend="history" :theme="theme" :current="view.election.id" :as-table="asTable" @select="showElection" />
         <p v-else-if="!series.loading.value" class="soft">No results on file for this place and office.</p>
       </div>
       <p v-if="view.geography === 'precinct' && history" class="small soft">
@@ -128,7 +132,9 @@ function showElection(id: string): void {
 header { display: flex; align-items: start; gap: 8px; }
 h2:focus { outline: none; }
 h2 { flex: 1; font-size: 1.75rem; font-weight: 750; }
-h3 { font-size: 1.125rem; margin: 28px 0 8px; }
+.over { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 18px 0 2px; }
+h3 { font-size: 1.125rem; }
+.toggle { min-height: 44px; font-size: 0.8125rem; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
 .tools { display: flex; margin: -7px -10px 0 0; }
 .tools button { width: 44px; height: 44px; border-radius: var(--radius); }
 @media (hover: hover) { .tools button:hover { background: var(--panel-raised); } }
@@ -141,7 +147,17 @@ h3 { font-size: 1.125rem; margin: 28px 0 8px; }
 .history[aria-busy='true'] { opacity: 0.5; }
 .retry { color: var(--link); text-decoration: underline; }
 .hint { margin: 6px 0 12px; font-size: 0.9375rem; }
-@media (max-width: 79.9375em) and (min-width: 60em) { .panel { padding: 16px 20px; } h2 { font-size: 1.375rem; } h3 { margin-top: 14px; } }
+@media (max-width: 79.9375em) and (min-width: 60em) { .panel { padding: 16px 20px; } h2 { font-size: 1.375rem; } .over { margin-top: 4px; } }
+/* Little height to spare: tighter rows, so the whole history fits. */
+@media (min-width: 60em) and (max-height: 60em) {
+  .panel { padding-block: 14px; }
+  .total { margin: 0 0 8px; }
+  .over { margin: 2px 0 0; }
+  .tabs { margin-bottom: 8px; }
+  .history { min-height: 210px; }
+  .panel :deep(.bars) { gap: 6px; }
+  .panel :deep(.rail) { margin: 2px 0; height: 8px; }
+}
 @media (pointer: coarse) { .tabs button { min-height: 44px; } }
 footer { margin-top: 24px; display: grid; gap: 6px; }
 </style>

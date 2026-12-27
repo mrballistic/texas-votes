@@ -24,6 +24,11 @@ async function stills(theme, size) {
   await page.waitForTimeout(300); await shot(page, 'explore-travis-end')
   if (size === '1180x820') {
     await go(page, '/?ch=congress'); await shot(page, 'explore-congress')
+    await go(page, '/'); await page.getByRole('combobox', { name: /Find a county/ }).or(page.getByPlaceholder(/Find a county/)).first().fill('san'); await page.waitForTimeout(400); await shot(page, 'explore-search')
+    await go(page, '/?c=us-house-21', 6500); await shot(page, 'explore-us-house')
+    await go(page, '/?u=48453', 3000); await page.locator('.panel').getByRole('button', { name: 'Governor' }).click()
+    await page.getByRole('button', { name: /^2018: .*Show this election/ }).press('Enter'); await page.waitForTimeout(2500); await shot(page, 'explore-back-1-chosen')
+    await page.goBack(); await page.waitForTimeout(2500); await shot(page, 'explore-back-2-undone')
     await go(page, '/?g=precinct', 5500); await shot(page, 'explore-precinct')
     await page.evaluate(() => { window.atlas.fit([-98, 30.1, -97.5, 30.5]) }); await page.waitForTimeout(5000); await shot(page, 'explore-austin')
   }

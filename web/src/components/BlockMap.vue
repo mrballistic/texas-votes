@@ -7,7 +7,7 @@ import type { BlockKind, Theme } from '@/lib/types'
 import type { BlockMapController, BlockSet, Padding, Resume } from '@/map/controller'
 import type { Camera } from '@/map/frame'
 import type { Look } from '@/map/morph'
-import { latitude, longitude, mercatorX, mercatorY, type OutlineUnit } from '@/map/outlines'
+import { latitude, longitude, type OutlineUnit } from '@/map/outlines'
 
 const props = defineProps<{
   blocks: BlockSet
@@ -193,10 +193,15 @@ function placeLabels(): void {
     const { x, y, visible } = map.ground.project(label.lon, label.lat, votes, geography)
     const width = label.name.length * 7.5 + 14
     if (!visible || zoom < label.from || (label.within && !holds(map, label.within, width))) return null
-    // City names stand on their towers. Numbers and county names lie on the ground, where a tower can hide them.
-    if (label.within && sight && behind([mercatorX(label.lon), mercatorY(label.lat)], map.ground.height(votes, geography), sight, height)) return null
     const left = Math.max(x - width / 2, 4)
-    const top = geography === 'district' ? y - 11 : y - 35
+    // City names stand on their towers. Numbers and county names lie on their own ground, so any taller block under
+    // or in front of one would pass for the block it names.
+    const top = label.within ? y - 11 : y - 35
+    if (label.within && sight) {
+      const z = map.ground.height(votes, geography)
+      const spots = [[x, y], [left, y], [left + width, y], [x, top], [x, top + 22]] as const
+      if (spots.some(([px, py]) => behind(map.ground.under(px, py, z), z, sight, height))) return null
+    }
     return { left, top, right: left + width, bottom: top + 22 }
   })
   const show = uncrowded(boxes, taken)
@@ -212,10 +217,8 @@ function sightline(map: BlockMapController): Sight | null {
   const { geography } = props.blocks
   if (geography !== 'county') return null
   const highest = map.ground.height(Math.max(0, ...props.counties.map(({ id }) => map.look(id)?.h ?? 0)), geography)
-  const pitch = (map.map.getPitch() * Math.PI) / 180
-  if (!highest || pitch < 0.05) return null
-  const bearing = (map.map.getBearing() * Math.PI) / 180
-  return { toward: [-Math.sin(bearing), Math.cos(bearing)], rise: 1 / Math.tan(pitch), highest }
+  const eye = map.ground.eye()
+  return highest && eye && map.map.getPitch() > 3 ? { eye, highest } : null
 }
 /** Whether an area is large enough on screen that a name in it does not hide it. */
 function holds(map: BlockMapController, [w, s, e, n]: OutlineUnit['bbox'], width: number): boolean {

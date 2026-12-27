@@ -3,6 +3,7 @@ import type { BlockKind } from '@/lib/types'
 import { mercatorMeter, mercatorX, mercatorY, type OutlineUnit, type Segments, toSegments } from './outlines'
 import { METERS_PER_VOTE, zoomFactor } from './scale'
 import { type Sun, SUN } from './sun'
+import { eyeOf, groundUnder } from './view'
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -199,6 +200,17 @@ export class GroundLayer implements CustomLayerInterface {
     const px = ((row(0) / w + 1) / 2) * clientWidth
     const py = ((1 - row(1) / w) / 2) * clientHeight
     return { x: px, y: py, visible: w > 0 && px > 0 && py > 0 && px < clientWidth && py < clientHeight }
+  }
+
+  /** Where the viewer is, in the same units as `under` and `height`. */
+  eye(): [number, number, number] | null {
+    return this.matrix.length < 16 ? null : eyeOf(this.matrix)
+  }
+
+  /** The spot at a given height that shows at this pixel. */
+  under(px: number, py: number, z: number): [number, number] {
+    const { clientWidth, clientHeight } = this.map?.getContainer() ?? { clientWidth: 1, clientHeight: 1 }
+    return groundUnder(this.matrix, (2 * px) / clientWidth - 1, 1 - (2 * py) / clientHeight, z)
   }
 
   render(gl: WebGL2RenderingContext, options: CustomRenderMethodInput): void {

@@ -28,11 +28,16 @@ describe('labels', () => {
   it('knows when a tower stands between a point and the viewer', () => {
     // A tower 10 high from y = 4 to 6, seen from below at 45 degrees.
     const height = (_: number, y: number) => (y >= 4 && y <= 6 ? 10 : 0)
-    const view = { toward: [0, 1] as const, rise: 1, highest: 10 }
+    const view = { eye: [0, 1000, 1000] as const, highest: 10 }
     expect(behind([0, 0], 0, view, height)).toBe(true)
     expect(behind([0, 0], 9, view, height)).toBe(false)
     expect(behind([0, 7], 0, view, height)).toBe(false)
     expect(behind([0, 5], 10, view, height)).toBe(false)
+  })
+  it('looks toward where the viewer really is, so a tower off to the side hides nothing', () => {
+    const height = (x: number, y: number) => (Math.abs(x) <= 1 && y >= 4 && y <= 6 ? 10 : 0)
+    expect(behind([0, 0], 0, { eye: [0, 1000, 1000], highest: 10 }, height)).toBe(true)
+    expect(behind([0, 0], 0, { eye: [1000, 1000, 1000], highest: 10 }, height)).toBe(false)
   })
   it('finds the block under a point', () => {
     const units = [unit('a', 0, 0, 1), unit('b', 5, 5, 4)]

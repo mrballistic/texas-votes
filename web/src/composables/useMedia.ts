@@ -10,4 +10,6 @@ export function useMedia(query: string): Readonly<Ref<boolean>> {
 }
 
 export const useReducedMotion = (): Readonly<Ref<boolean>> => useMedia('(prefers-reduced-motion: reduce)')
+/** The results stand beside the map with little height to spare. */
+export const useShort = (): Readonly<Ref<boolean>> => useMedia('(min-width: 60em) and (max-height: 60em)')
 export const useWide = (): Readonly<Ref<boolean>> => useMedia('(min-width: 60em)')

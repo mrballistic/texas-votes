@@ -16,22 +16,20 @@ export interface Box {
 }
 
 export interface Sight {
-  /** Unit direction along the ground from the map toward the viewer. */
-  toward: readonly [number, number]
-  /** How much a line of sight climbs for each unit along the ground. */
-  rise: number
+  /** Where the viewer is. */
+  eye: readonly [number, number, number]
   /** Nothing stands taller than this. */
   highest: number
 }
 
 const STEPS = 28
 /** Whether something taller stands between a point and the viewer. All lengths share one unit. */
-export function behind([x, y]: readonly [number, number], z: number, { toward, rise, highest }: Sight, height: (x: number, y: number) => number): boolean {
-  const far = (highest - z) / rise
-  for (let i = 1; i <= STEPS; i++) {
+export function behind([x, y]: readonly [number, number], z: number, { eye, highest }: Sight, height: (x: number, y: number) => number): boolean {
+  const far = Math.min(1, (highest - z) / (eye[2] - z))
+  for (let i = 0; i <= STEPS; i++) {
     const along = (far * i) / STEPS
     // The small allowance keeps a point on a roof from being hidden by that same roof.
-    if (height(x + toward[0] * along, y + toward[1] * along) > z + along * rise + highest * 0.01) return true
+    if (height(x + (eye[0] - x) * along, y + (eye[1] - y) * along) > z + (eye[2] - z) * along + highest * 0.01) return true
   }
   return false
 }

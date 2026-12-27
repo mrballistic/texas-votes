@@ -2,7 +2,8 @@
 import { max } from 'd3-array'
 import { scaleLinear, scaleUtc } from 'd3-scale'
 import { line } from 'd3-shape'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useShort } from '@/composables/useMedia'
 import { useWidth } from '@/composables/useWidth'
 import { partyInk } from '@/lib/colors'
 import { formatPercent, formatVotes } from '@/lib/format'
@@ -10,16 +11,17 @@ import { PARTY_NAMES } from '@/lib/parties'
 import type { Trend, TrendPoint } from '@/lib/rows'
 import type { PartyCode, Theme } from '@/lib/types'
 
-const props = defineProps<{ trend: Trend; theme: Theme; current: string }>()
+const props = defineProps<{ trend: Trend; theme: Theme; current: string; asTable: boolean }>()
 const emit = defineEmits<{ select: [election: string] }>()
-const asTable = ref(false)
 /** Colors of the smaller parties can look alike, so each also has its own dash. */
 const DASH: Partial<Record<PartyCode, string>> = { LIB: '7 4', GRN: '1 5', IND: '8 4 1 4', WRI: '3 3', OTH: '3 3' }
 
 const root = useTemplateRef('root')
 const W = useWidth(root, 332)
-const SHARE_H = 168
-const TOTAL_H = 84
+const short = useShort()
+const SHARE_H = computed(() => (short.value ? 106 : 168))
+const TOTAL_H = computed(() => (short.value ? 54 : 84))
+const GAP = computed(() => (short.value ? 4 : 14))
 const RIGHT = 38
 
 const elections = computed(() => props.trend.totals)
@@ -29,9 +31,9 @@ const x = computed(() => {
 })
 const highest = computed(() =>
   max(props.trend.lines.flatMap((l) => l.points.map((p) => p?.share ?? 0))) ?? 1)
-const y = computed(() => scaleLinear().domain([0, Math.min(1, Math.ceil(highest.value * 4) / 4)]).range([SHARE_H - 4, 8]))
+const y = computed(() => scaleLinear().domain([0, Math.min(1, Math.ceil(highest.value * 4) / 4)]).range([SHARE_H.value - 4, 8]))
 const yTotal = computed(() =>
-  scaleLinear().domain([0, max(elections.value, (e) => e.total ?? 0) ?? 1]).nice(2).range([TOTAL_H - 20, 8]))
+  scaleLinear().domain([0, max(elections.value, (e) => e.total ?? 0) ?? 1]).nice(2).range([TOTAL_H.value - 20, 8]))
 const path = computed(() =>
   line<TrendPoint | null>().defined((p) => p !== null)
     .x((p) => x.value(new Date(p?.date ?? 0))).y((p) => y.value(p?.share ?? 0)))
@@ -56,9 +58,6 @@ const summary = (e: { election: string; date: string; total: number | null }): s
   <div ref="root" class="charts">
     <p class="key">
       <span v-for="{ party } in trend.lines" :key="party"><svg width="24" height="4" aria-hidden="true"><line class="line" x1="1" x2="23" y1="2" y2="2" :stroke-dasharray="DASH[party]" :style="{ color: partyInk(party, theme) }" /></svg>{{ PARTY_NAMES[party] }}</span>
-      <button type="button" class="toggle" :aria-pressed="asTable" @click="asTable = !asTable">
-        {{ asTable ? 'View as chart' : 'View as table' }}
-      </button>
     </p>
     <table v-if="asTable">
       <thead><tr><th scope="col">Year</th><th v-for="{ party } in trend.lines" :key="party" scope="col">{{ PARTY_NAMES[party] }}</th><th scope="col">Votes</th></tr></thead>
@@ -71,7 +70,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
       </tbody>
     </table>
     <template v-else>
-      <svg :viewBox="`0 0 ${W} ${SHARE_H + TOTAL_H + 14}`" role="group" aria-label="Share of votes by party, and votes cast, by election">
+      <svg :viewBox="`0 0 ${W} ${SHARE_H + TOTAL_H + GAP}`" role="group" aria-label="Share of votes by party, and votes cast, by election">
         <g class="grid">
           <template v-for="t in y.ticks(4)" :key="t">
             <line x1="0" :x2="W - RIGHT" :y1="y(t)" :y2="y(t)" />
@@ -85,7 +84,7 @@ const summary = (e: { election: string; date: string; total: number | null }): s
             <circle v-if="p" :cx="at(p.date)" :cy="y(p.share)" :r="p.election === current ? 5 : 3" />
           </template>
         </g>
-        <g :transform="`translate(0 ${SHARE_H + 14})`">
+        <g :transform="`translate(0 ${SHARE_H + GAP})`">
           <template v-for="e in elections" :key="e.election">
             <rect
               v-if="e.total" class="total" :class="{ on: e.election === current }" :x="at(e.date) - 6" width="12"
@@ -110,8 +109,6 @@ const summary = (e: { election: string; date: string; total: number | null }): s
 .key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 0.8125rem; margin-bottom: 6px; }
 .key span { display: inline-flex; align-items: center; gap: 6px; }
 .key svg { width: 24px; }
-.toggle { margin-left: auto; min-height: 32px; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
-@media (pointer: coarse) { .toggle { min-height: 44px; } }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 text { font-size: 12px; fill: var(--ink-soft); }
 .grid line { stroke: var(--line); }

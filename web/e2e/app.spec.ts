@@ -339,14 +339,21 @@ test('names never slide under the heading', async ({ page }) => {
   expect(hidden).toBe(0)
 })
 
-test('a picked county shows its history without scrolling on an iPad', async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 })
-  await page.goto('/?u=48453')
-  const chart = page.getByRole('group', { name: /Share of votes/ })
-  await expect(chart).toBeVisible()
-  const [panel, svg] = await Promise.all([page.locator('.panel').boundingBox(), chart.boundingBox()])
-  expect((panel?.y ?? 0) + (panel?.height ?? 0) - (svg?.y ?? 0)).toBeGreaterThan(120)
-})
+for (const [width, height, touch] of [[1180, 820, true], [1440, 900, false]] as const) {
+  test(`a picked county shows its whole history, years included, at ${width} by ${height}`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+    await page.goto('/?u=48453')
+    const chart = page.getByRole('group', { name: /Share of votes/ })
+    await expect(chart).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const bottom = async (of: ReturnType<Page['locator']>): Promise<number> => {
+      const box = await of.boundingBox()
+      return (box?.y ?? 0) + (box?.height ?? 0)
+    }
+    expect(await bottom(chart)).toBeLessThanOrEqual(await bottom(page.locator('.panel')))
+    await page.close()
+  })
+}
 
 test('focus returns to where it was after a dialog, and to the results after a choice', async ({ page }) => {
   await page.goto('/')
