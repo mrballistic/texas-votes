@@ -88,8 +88,8 @@ jobs:
       - name: Upload
         working-directory: web
         run: |
-          rsync -rltz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude='/*.html' dist/ deploy-target:./
-          rsync -rltz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude=/assets/ --delete dist/ deploy-target:./
+          rsync -rtz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude='/*.html' dist/ deploy-target:./
+          rsync -rtz --chmod=D755,F644 --exclude=/data/ --exclude=/.well-known/ --exclude=/assets/ --delete dist/ deploy-target:./
       - name: Remove the key
         if: always()
         run: rm -f ~/.ssh/deploy_key

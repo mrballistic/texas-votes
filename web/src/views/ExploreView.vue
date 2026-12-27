@@ -254,6 +254,8 @@ const snack = computed({
 /* Only a load slow enough to notice dims the old numbers. */
 .place { transition: opacity 200ms; }
 .stale { opacity: 0.4; transition-delay: 250ms; }
+/* The wait is not motion. Without it, every quick load would flash. */
+@media (prefers-reduced-motion: reduce) { .stale { transition-delay: 250ms !important; } }
 .waiting { position: absolute; inset: 0; padding-top: var(--header); background: var(--panel); }
 
 /* Tablet on its side: a slimmer panel, and the legend out over the Gulf. */

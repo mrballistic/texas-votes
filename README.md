@@ -4,12 +4,12 @@ Texas election results from 1992 to 2024, by county and precinct, with every dis
 used along the way. Counties and precincts stand as blocks on a 3D map: color is who won and
 by how much, and height is votes cast.
 
-- **Explore** plays any contest through 32 years of elections, down to the precinct.
+- **Explore** finds your county by name and plays any contest through 32 years of elections, down to the precinct.
 - **Districts** runs a statewide race through one or two sets of district lines and scores them.
 - **Sources and methods** lists where every number comes from and how it checks out.
 
 It works with a mouse, a keyboard, or touch: drag to move, pinch to zoom, twist to turn, and
-slide two fingers up or down to tilt.
+slide two fingers up or down to tilt. Back undoes your last choice.
 
 Unofficial. For official results, see the Texas Secretary of State.
 
@@ -39,6 +39,22 @@ own exit code:
 | 5 | Map shapes could not be repaired or tiled |
 | 6 | Totals do not match official results, or results do not match the map |
 | 7 | A published file is over 1.5 MB |
+
+## Release it
+
+The app deploys when a version tag reaches GitHub. The tag must match `web/package.json` and sit on `main`:
+
+```bash
+cd web && npm version minor --no-git-tag-version   # then commit, merge to main and push
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The workflow runs every check, builds, uploads over a key that can write to one folder, checks the
+live site and publishes a GitHub release. Data is too large for that, so it goes up separately from
+the machine that built it, with `make deploy-data` (settings in `deploy/.env`, see `deploy/.env.example`).
+
+A new server needs `deploy/setup_server.sh` once, as root, and a certificate. GitHub needs a `production`
+environment with the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST` and `DEPLOY_USER`.
 
 ## Sources
 

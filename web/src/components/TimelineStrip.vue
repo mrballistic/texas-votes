@@ -115,9 +115,8 @@ function drop(event: PointerEvent): void {
 }
 .play {
   width: 56px; height: 56px; border-radius: 50%; background: var(--go-ink); color: var(--go);
-  display: grid; place-items: center; transition: transform 200ms var(--arrive);
+  display: grid; place-items: center;
 }
-.play:active { transform: scale(0.93); }
 /* Named columns: without a play button the slider would slip into a narrow one. */
 .kinds { grid-column: 2; display: grid; gap: 4px; }
 .kinds > div { display: flex; gap: 2px; }

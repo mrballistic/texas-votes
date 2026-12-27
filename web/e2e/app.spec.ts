@@ -249,6 +249,24 @@ test('reduced motion changes the theme at once', async ({ page }) => {
   expect(color).toBe('rgb(34, 24, 61)')
 })
 
+test('a quick load never dims the panel, even with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await settled(page)
+  await page.route('**/data/results/**', async (route) => { await new Promise((done) => setTimeout(done, 100)); await route.continue() })
+  const lowest = page.evaluate(async () => {
+    let lowest = 1
+    for (const end = performance.now() + 800; performance.now() < end;) {
+      await new Promise(requestAnimationFrame)
+      const panel = document.querySelector('.place')
+      if (panel) lowest = Math.min(lowest, Number(getComputedStyle(panel).opacity))
+    }
+    return lowest
+  })
+  await page.getByRole('slider').press('Home')
+  expect(await lowest).toBe(1)
+})
+
 test('text stays readable at every moment of a theme change', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Statewide' })).toBeVisible()

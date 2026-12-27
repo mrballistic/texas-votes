@@ -14,7 +14,7 @@ ssh="ssh -o BatchMode=yes"
 [ -z "${DEPLOY_KEY:-}" ] || ssh="$ssh -o IdentitiesOnly=yes -i $DEPLOY_KEY"
 # The key is confined to the web folder, so the remote path starts there. The manifest goes
 # last: it names the other files, so it must not arrive before them.
-sync() { rsync -rltz --chmod=D755,F644 --exclude=.DS_Store -e "$ssh" "$@" "$from/" "$user@$host:data/"; }
+sync() { rsync -rtz --chmod=D755,F644 --exclude=.DS_Store -e "$ssh" "$@" "$from/" "$user@$host:data/"; }
 sync --exclude=/manifest.json "$@"
 sync --delete "$@"
 echo "Sent $count files."

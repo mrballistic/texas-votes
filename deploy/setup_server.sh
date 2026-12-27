@@ -29,10 +29,18 @@ before=$(status)
 # The deploy user has no sudo, and its key can only copy files into the web folder.
 id "$user" >/dev/null 2>&1 || useradd -r -m -s /bin/bash "$user"
 install -d -o "$user" -g "$user" -m 755 "$root"
-install -d -o "$user" -g "$user" -m 700 "/home/$user/.ssh"
-printf 'restrict,command="/usr/bin/rrsync %s" %s github-actions-deploy\n' "$root" "$key" > "/home/$user/.ssh/authorized_keys"
-chown "$user:$user" "/home/$user/.ssh/authorized_keys"
-chmod 600 "/home/$user/.ssh/authorized_keys"
+# Root owns the key file, so nothing running as the deploy user can loosen its limits or redirect these writes.
+# -munge disarms uploaded symlinks; older versions of rrsync lack it, and Apache's owner check covers those.
+munge=
+if grep -q -- '-munge' /usr/bin/rrsync; then munge='-munge '; fi
+ssh_dir=/home/$user/.ssh
+[ ! -L "$ssh_dir" ] || fail "$ssh_dir is a symlink; look into that first"
+install -d -o root -g "$user" -m 750 "$ssh_dir"
+draft=$(mktemp)
+printf 'restrict,command="/usr/bin/rrsync %s%s" %s github-actions-deploy\n' "$munge" "$root" "$key" > "$draft"
+chown "root:$user" "$draft"
+chmod 640 "$draft"
+mv -fT "$draft" "$ssh_dir/authorized_keys"
 
 backup=
 if [ -f "$site" ]; then

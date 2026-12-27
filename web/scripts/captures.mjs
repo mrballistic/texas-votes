@@ -90,7 +90,7 @@ async function touch() {
   await move([[s.x + s.width - 40, s.y + 25]], [[s.x + s.width * 0.5, s.y + 25]], '4a-timeline-mid-drag'); await shot('4-timeline')
   const flat = await page.getByRole('button', { name: 'Flat' }).boundingBox()
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: flat.x + 20, y: flat.y + 20 }] })
-  await page.waitForTimeout(90); await shot('4b-press'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  await page.waitForTimeout(300); await shot('4b-press'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
   await page.evaluate(() => { document.querySelector('.canvas canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext() })
   await page.waitForTimeout(60); await shot('5-context-lost'); await page.waitForTimeout(4000); await shot('6-context-recovered')
   await done(page)
