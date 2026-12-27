@@ -159,6 +159,9 @@ function describe(id: string): string {
 watch(() => (ready.value ? `${view.contest.name}, ${view.election.date.slice(0, 4)}` : null), (title) => {
   if (title && route.name === 'explore') document.title = `${title} | Texas Votes Atlas`
 }, { immediate: true })
+/** Kept after the notice closes, so it does not fade out empty. */
+const said = ref('')
+watch(() => view.notice, (now) => { if (now) said.value = now }, { immediate: true })
 const snack = computed({
   get: () => view.notice !== null,
   set: (open) => { if (!open) view.notice = null },
@@ -218,13 +221,13 @@ const snack = computed({
       />
       <p class="sr-only" aria-live="polite">{{ news }}</p>
       <DataTable v-if="shown" v-model="table" :result="shown" :title="tableTitle" :place-name="placeName" @select="view.selectUnit" @chosen="panel?.focus()" />
-      <v-snackbar v-model="snack" :timeout="6000" color="surface-variant" location="top">{{ view.notice }}</v-snackbar>
+      <v-snackbar v-model="snack" :timeout="6000" color="surface-variant" location="top">{{ said }}</v-snackbar>
     </template>
   </main>
 </template>
 
 <style scoped>
-.explore { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
+.explore { position: absolute; inset: 0 0 var(--footer); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
 .stage { grid-area: 1 / 1 / 2 / 3; position: relative; overflow: hidden; }
 .sight { position: absolute; inset: var(--header) 0 0; }
 .place {

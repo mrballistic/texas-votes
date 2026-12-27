@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { useTheme } from 'vuetify'
+import CookieNotice from '@/components/CookieNotice.vue'
 import FailedNotice from '@/components/FailedNotice.vue'
 import SkyHeader from '@/components/SkyHeader.vue'
+import SiteFooter from '@/components/SiteFooter.vue'
 import { useAtlasTheme } from '@/composables/useTheme'
 import { unreachable } from '@/router'
 
@@ -14,9 +16,11 @@ watch(theme, (name) => { void vuetify.change(name) }, { immediate: true })
 </script>
 
 <template>
-  <v-app>
+  <v-app :class="`on-${String($route.name)}`">
     <SkyHeader />
+    <CookieNotice />
     <FailedNotice v-if="unreachable" action="Reload" @act="reload">That page failed to load.</FailedNotice>
     <router-view />
+    <SiteFooter />
   </v-app>
 </template>

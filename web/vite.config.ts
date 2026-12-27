@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +9,12 @@ import { defineConfig } from 'vitest/config'
 import { headOf, PAGES, SECURITY_POLICY, sitemap } from './site'
 
 const dataDir = resolve(import.meta.dirname, process.env.VITE_DATA_DIR ?? '../data/publish')
+
+/** What the footer says about this build. GitHub numbers its own; anything built elsewhere says so. */
+const { version } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }
+const build = {
+  version, number: process.env.GITHUB_RUN_NUMBER ?? 'local', commit: process.env.GITHUB_SHA ?? null, year: new Date().getFullYear(),
+}
 
 /** Serve the published data at /data/ in dev and preview, with the byte ranges PMTiles needs. */
 function publishedData(): Plugin {
@@ -85,6 +91,7 @@ function pages(): Plugin {
 }
 
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(build) },
   base: process.env.VITE_BASE_PATH ?? '/',
   plugins: [vue(), vuetify({ autoImport: true }), publishedData(), pages()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },

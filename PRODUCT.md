@@ -27,7 +27,7 @@ Used at a desk and on a phone, often to answer one question ("how did my county 
 - Three views: Explore, Districts, Sources and methods.
 - Counties from 1992, precincts from 1996. Never present county data as precinct data.
 - Precinct results are restated on later lines, and district totals are estimates. Say so where they appear.
-- No server logic, no third-party scripts, fonts, tiles or analytics. No basemap.
+- No server logic, no third-party fonts or tiles, no basemap. The one third-party script is Google Analytics, loaded only after a visitor accepts.
 - First load: 250 KB of compressed JavaScript or less, apart from the map library. Main content in under 2.5 s on a 10 Mbps connection.
 - The owner chose drawings where, on the 3D map, color shows who won and by how much, and height shows votes cast. The map opens tilted, with a flat view one tap away.
 

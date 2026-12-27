@@ -20,9 +20,12 @@
   --radius: 6px;
   --header: 64px;
   --strip: 116px;
+  --footer: 44px;
   --panel-width: 380px;
   transition: --ink var(--flip), --ink-soft var(--flip), --sky-ink var(--flip), --link var(--flip), --panel var(--turn), --panel-raised var(--turn), --line var(--turn), --go var(--sunset), --strip-1 var(--sunset), --strip-2 var(--sunset);
 }
+@media (min-width: 60em) { :root { --footer: 36px; } }
+@media (min-width: 60em) and (max-height: 60em) { :root { --strip: 100px; } }
 [data-theme='dusk'] {
   color-scheme: dark;
   --ink: #f4effb;
